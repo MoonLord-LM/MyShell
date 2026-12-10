@@ -114,7 +114,7 @@ done
     if_error_then_exit 'php install failed, quit now'
 }
 
-systemctl cat "$php_fpm_service"
+systemctl cat --no-pager "$php_fpm_service"
 {
     if_error_then_exit 'php-fpm install failed, quit now'
 }
