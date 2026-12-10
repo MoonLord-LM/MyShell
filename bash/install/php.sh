@@ -19,10 +19,33 @@ php_apt_source_file='/etc/apt/sources.list.d/php.list'
 php_version='8.4'
 php_fpm_service="php${php_version}-fpm"
 php_fpm_listen="/run/php/php${php_version}-fpm.sock"
+php_fpm_pool_conf_file="/etc/php/${php_version}/fpm/pool.d/www.conf"
 php_components="cli fpm"
 php_extensions='opcache mysql pgsql sqlite3 curl mbstring gd bcmath zip redis memcached yaml xml xsl soap intl imagick gmp bz2'
 
 run_uid_gid='www-data:www-data'
+
+function php_fpm_pool_conf(){
+    local pool_user="${run_uid_gid%%:*}"
+    local pool_group="${run_uid_gid##*:}"
+    cat <<EOF
+[www]
+user = $pool_user
+group = $pool_group
+
+listen = $php_fpm_listen
+listen.owner = $pool_user
+listen.group = $pool_group
+
+pm = dynamic
+pm.max_children = 64
+pm.start_servers = 8
+pm.min_spare_servers = 4
+pm.max_spare_servers = 16
+pm.max_requests = 0
+request_terminate_timeout = 0
+EOF
+}
 
 
 
@@ -94,6 +117,11 @@ done
 systemctl cat "$php_fpm_service"
 {
     if_error_then_exit 'php-fpm install failed, quit now'
+}
+
+update_file "$php_fpm_pool_conf_file" "$(php_fpm_pool_conf)"
+{
+    if_error_then_exit 'php-fpm pool config write failed, quit now'
 }
 
 tmp_file="/tmp/composer-setup_${RANDOM}_${RANDOM}_${RANDOM}_${RANDOM}.php"
