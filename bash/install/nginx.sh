@@ -333,6 +333,21 @@ generate_ssl_cert 'Nginx' "$nginx_ssl_key" "$nginx_ssl_cert"
     if_error_then_exit 'nginx ssl cert generate failed, quit now'
 }
 
+install_software 'nginx'
+{
+    if_error_then_exit 'nginx install failed, quit now'
+}
+
+install_software 'libnginx-mod-http-brotli-filter'
+{
+    if_error_then_exit 'nginx brotli filter install failed, quit now'
+}
+
+install_software 'libnginx-mod-http-brotli-static'
+{
+    if_error_then_exit 'nginx brotli static install failed, quit now'
+}
+
 if [ "$(get_php_fpm_listen)" != '' ]; then
     if [ ! -f "${nginx_web_root}/index.php" ]; then
         update_file "${nginx_web_root}/index.php" '<?php phpinfo(); ?>' "$run_uid_gid"
@@ -354,21 +369,6 @@ update_file "$nginx_default_config_file" "$(nginx_server_config)"
     if_error_then_exit 'nginx default config write failed, quit now'
 }
 cat "$nginx_default_config_file"
-
-install_software 'nginx'
-{
-    if_error_then_exit 'nginx install failed, quit now'
-}
-
-install_software 'libnginx-mod-http-brotli-filter'
-{
-    if_error_then_exit 'nginx brotli filter install failed, quit now'
-}
-
-install_software 'libnginx-mod-http-brotli-static'
-{
-    if_error_then_exit 'nginx brotli static install failed, quit now'
-}
 
 nginx -v
 {
