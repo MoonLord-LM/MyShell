@@ -2,7 +2,7 @@
 
 # wget -O- --timeout=10 --no-cache 'https://raw.githubusercontent.com/MoonLord-LM/MyShell/master/bash/install/nginx.sh' | bash
 
-# apt remove -y nginx nginx-common && rm -rf '/etc/nginx/'
+# apt purge -y nginx nginx-common
 
 # Nginx
 # https://github.com/nginx
