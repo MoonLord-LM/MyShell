@@ -940,6 +940,107 @@ function set_memory_swap_to_4GB(){
     log_info 'set_memory_swap_to_4GB end, show current value'
     free -m
 }
+# 尝试设置 /swapfile 文件为虚拟内存，以保证物理内存和虚拟内存的总量在 8GB 以上
+function set_memory_swap_to_8GB(){
+    local mem_size=$(free -m | awk '/^Mem:/{print $2}')
+    local swap_size=$(free -m | awk '/^Swap:/{print $2}')
+    log_info "set_memory_swap_to_8GB begin, physical memory is $mem_size MB, virtual memory is $swap_size MB"
+
+    # 总量已满足 8GB 要求时直接返回
+    if [ $(( mem_size + swap_size )) -ge 8192 ]; then
+        log_info 'set_memory_swap_to_8GB end, memory is enough'
+        return 0
+    fi
+
+    local need_size=$(( 8192 - mem_size ))
+    log_info "set_memory_swap_to_8GB need swap memory: $need_size MB"
+
+    local swap_file='/swapfile'
+    if awk '$2=="file"{print $1}' '/proc/swaps' | grep -q -F "$swap_file"; then
+        log_info "set_memory_swap_to_8GB: \"$swap_file\" is active, try to swapoff it first"
+        swapoff "$swap_file"
+        if [ $? -ne 0 ]; then
+            log_error 'set_memory_swap_to_8GB failed, swapoff old swap file error'
+            return 1
+        fi
+    fi
+    rm -f "$swap_file"
+    if [ $? -ne 0 ]; then
+        log_error 'set_memory_swap_to_8GB failed, remove old swap file error'
+        return 1
+    fi
+
+    # 额外多分配 1MB
+    dd if='/dev/zero' of="$swap_file" bs='1M' count="$(( need_size + 1 ))"
+    if [ $? -ne 0 ]; then
+        log_error 'set_memory_swap_to_8GB failed, dd error'
+        return 1
+    fi
+    chmod 600 "$swap_file"
+    if [ $? -ne 0 ]; then
+        log_error 'set_memory_swap_to_8GB failed, chmod error'
+        return 1
+    fi
+    mkswap "$swap_file"
+    if [ $? -ne 0 ]; then
+        log_error 'set_memory_swap_to_8GB failed, mkswap error'
+        return 1
+    fi
+    swapon "$swap_file"
+    if [ $? -ne 0 ]; then
+        log_error 'set_memory_swap_to_8GB failed, swapon error'
+        return 1
+    fi
+
+    local fstab_file='/etc/fstab'
+    backup_file "$fstab_file"
+    if [ $? -ne 0 ]; then
+        log_error 'set_memory_swap_to_8GB failed, backup fstab error'
+        return 1
+    fi
+
+    # 取 /proc/swaps 与 /etc/fstab 的并集
+    local active_swap_files=$(awk '$2=="file"{print $1}' '/proc/swaps')
+    local swap_path=''
+    while IFS= read -r -d '' swap_path; do
+        if [ "$swap_path" == '' ] || [ ! -f "$swap_path" ] || [ "$swap_path" == "$swap_file" ]; then
+            continue
+        fi
+        log_info "set_memory_swap_to_8GB remove old swap file: \"$swap_path\""
+        echo "$active_swap_files" | grep -q -F -x "$swap_path"
+        if [ $? -eq 0 ]; then
+            swapoff "$swap_path" >'/dev/null' 2>&1
+            if [ $? -ne 0 ]; then
+                log_warn "set_memory_swap_to_8GB skip, swapoff \"$swap_path\" error, keep it"
+                continue
+            fi
+        fi
+        rm -f "$swap_path"
+        if [ $? -ne 0 ]; then
+            log_warn "set_memory_swap_to_8GB skip, remove \"$swap_path\" error, keep it"
+            continue
+        fi
+        sed -i "\|^[[:space:]]*$swap_path[[:space:]]|d" "$fstab_file"
+    done < <(
+        {
+            echo "$active_swap_files" | awk 'NF{printf "%s\0", $0}'
+            awk '!/^[[:space:]]*#/ && $3=="swap"{printf "%s\0", $1}' "$fstab_file"
+        } | sort -z -u
+    )
+
+    # 写入 /etc/fstab 以便重启后自动挂载
+    grep -q -F "$swap_file" "$fstab_file"
+    if [ $? -ne 0 ]; then
+        echo "$swap_file swap swap defaults 0 0" >> "$fstab_file"
+    fi
+    swapon -a
+    if [ $? -ne 0 ]; then
+        log_warn 'set_memory_swap_to_8GB skip, swapon -a error'
+    fi
+
+    log_info 'set_memory_swap_to_8GB end, show current value'
+    free -m
+}
 # 设置虚拟内存的使用倾向为 10（优先保留进程内存，而不是磁盘文件缓存）
 function set_memory_swap_prefer_process(){
     log_info 'set_memory_swap_prefer_process begin, show current value'
