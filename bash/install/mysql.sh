@@ -46,6 +46,8 @@ tls_version = TLSv1.2,TLSv1.3
 max_connect_errors = 10
 
 mysqlx = OFF
+
+ngram_token_size = 1
 EOF
 }
 
