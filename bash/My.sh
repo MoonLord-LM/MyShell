@@ -324,6 +324,7 @@ function prepare_common_command(){
     check_command_exist 'git' || install_software 'git'
     check_command_exist 'mvn' || install_software 'maven'
     check_command_exist 'rsync' || install_software 'rsync'
+    check_command_exist '7z' || install_software 'p7zip-full'
 
     check_command_exist 'python3' || install_software 'python3'
     check_command_exist 'java' || install_software 'openjdk-17-jre-headless'
