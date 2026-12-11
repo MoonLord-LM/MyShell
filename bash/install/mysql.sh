@@ -48,6 +48,7 @@ max_connect_errors = 10
 mysqlx = OFF
 
 ngram_token_size = 1
+innodb_ft_enable_stopword = OFF
 EOF
 }
 
