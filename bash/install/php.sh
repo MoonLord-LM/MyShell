@@ -20,6 +20,7 @@ php_version='8.4'
 php_fpm_service="php${php_version}-fpm"
 php_fpm_listen="/run/php/php${php_version}-fpm.sock"
 php_fpm_pool_conf_file="/etc/php/${php_version}/fpm/pool.d/www.conf"
+php_fpm_ini_conf_file="/etc/php/${php_version}/fpm/conf.d/99-MyShell-custom.ini"
 php_components="cli fpm"
 php_extensions='opcache mysql pgsql sqlite3 curl mbstring gd bcmath zip redis memcached yaml xml xsl soap intl imagick gmp bz2'
 
@@ -44,6 +45,13 @@ pm.min_spare_servers = 4
 pm.max_spare_servers = 16
 pm.max_requests = 0
 request_terminate_timeout = 0
+EOF
+}
+
+function php_fpm_ini_conf(){
+    cat <<EOF
+post_max_size = 100M
+upload_max_filesize = 100M
 EOF
 }
 
@@ -122,6 +130,11 @@ systemctl cat --no-pager "$php_fpm_service"
 update_file "$php_fpm_pool_conf_file" "$(php_fpm_pool_conf)"
 {
     if_error_then_exit 'php-fpm pool config write failed, quit now'
+}
+
+update_file "$php_fpm_ini_conf_file" "$(php_fpm_ini_conf)"
+{
+    if_error_then_exit 'php upload config write failed, quit now'
 }
 
 tmp_file="/tmp/composer-setup_${RANDOM}_${RANDOM}_${RANDOM}_${RANDOM}.php"

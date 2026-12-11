@@ -90,6 +90,8 @@ http {
     types_hash_max_size 2048;
     server_tokens off;
 
+    client_max_body_size 100m;
+
     include /etc/nginx/mime.types;
     default_type application/octet-stream;
 
