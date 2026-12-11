@@ -103,8 +103,32 @@ http {
 
     gzip on;
     gzip_vary on;
+    gzip_comp_level 6;
     gzip_min_length 1024;
+    gzip_static on;
     gzip_types
+        text/css
+        text/csv
+        text/javascript
+        text/plain
+        text/xml
+        application/javascript
+        application/json
+        application/manifest+json
+        application/rss+xml
+        application/toml
+        application/vnd.api+json
+        application/wasm
+        application/xml
+        application/yaml
+        image/svg+xml
+        image/x-icon;
+
+    brotli on;
+    brotli_comp_level 3;
+    brotli_min_length 1024;
+    brotli_static on;
+    brotli_types
         text/css
         text/csv
         text/javascript
@@ -334,6 +358,16 @@ cat "$nginx_default_config_file"
 install_software 'nginx'
 {
     if_error_then_exit 'nginx install failed, quit now'
+}
+
+install_software 'libnginx-mod-http-brotli-filter'
+{
+    if_error_then_exit 'nginx brotli filter install failed, quit now'
+}
+
+install_software 'libnginx-mod-http-brotli-static'
+{
+    if_error_then_exit 'nginx brotli static install failed, quit now'
 }
 
 nginx -v
