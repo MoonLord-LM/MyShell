@@ -33,7 +33,16 @@ function mysql_config_cnf(){
 pid-file = /var/run/mysqld/mysqld.pid
 socket = /var/run/mysqld/mysqld.sock
 datadir = /var/lib/mysql
+
 log-error = /var/log/mysql/error.log
+log_timestamps = SYSTEM
+
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/slow.log
+long_query_time = 10
+log_slow_admin_statements = 1
+log_slow_slave_statements = 1
+log_queries_not_using_indexes = OFF
 
 bind-address = *
 port = $mysql_server_port
