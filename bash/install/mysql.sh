@@ -41,7 +41,7 @@ slow_query_log = 1
 slow_query_log_file = /var/log/mysql/slow.log
 long_query_time = 10
 log_slow_admin_statements = 1
-log_slow_slave_statements = 1
+log_slow_replica_statements = 1
 log_queries_not_using_indexes = OFF
 
 bind-address = *
