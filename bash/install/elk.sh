@@ -27,6 +27,8 @@ elasticsearch_conf_file='/etc/elasticsearch/elasticsearch.yml'
 elasticsearch_default_file='/etc/default/elasticsearch'
 elasticsearch_http_port=19200
 elasticsearch_transport_port=19300
+elasticsearch_ssl_key='/etc/elasticsearch/certs/elasticsearch.key'
+elasticsearch_ssl_cert='/etc/elasticsearch/certs/elasticsearch.crt'
 
 logstash_conf_file='/etc/logstash/logstash.yml'
 
@@ -35,7 +37,8 @@ kibana_server_port=15601
 kibana_ssl_key='/etc/kibana/certs/kibana.key'
 kibana_ssl_cert='/etc/kibana/certs/kibana.crt'
 
-run_uid_gid='kibana:kibana'
+elasticsearch_run_uid_gid='elasticsearch:elasticsearch'
+kibana_run_uid_gid='kibana:kibana'
 
 elk_password="${ELK_PASSWORD:-$(head -c 32 '/dev/urandom' | base64 -w 0)}"
 
@@ -44,12 +47,18 @@ function elasticsearch_config_yml(){
 path.data: /var/lib/elasticsearch
 path.logs: /var/log/elasticsearch
 cluster.name: $(hostname)
+network.host: 0.0.0.0
 http.port: $elasticsearch_http_port
 transport.port: $elasticsearch_transport_port
 discovery.type: single-node
 xpack.security.enrollment.enabled: false
-xpack.security.http.ssl.enabled: false
-xpack.security.transport.ssl.enabled: false
+xpack.security.http.ssl.enabled: true
+xpack.security.http.ssl.key: ${elasticsearch_ssl_key}
+xpack.security.http.ssl.certificate: ${elasticsearch_ssl_cert}
+xpack.security.transport.ssl.enabled: true
+xpack.security.transport.ssl.key: ${elasticsearch_ssl_key}
+xpack.security.transport.ssl.certificate: ${elasticsearch_ssl_cert}
+xpack.security.transport.ssl.verification_mode: none
 xpack.ml.enabled: false
 ingest.geoip.downloader.enabled: false
 EOF
@@ -78,7 +87,8 @@ server.port: $kibana_server_port
 server.ssl.enabled: true
 server.ssl.key: ${kibana_ssl_key}
 server.ssl.certificate: ${kibana_ssl_cert}
-elasticsearch.hosts: ["http://127.0.0.1:${elasticsearch_http_port}"]
+elasticsearch.hosts: ["https://127.0.0.1:${elasticsearch_http_port}"]
+elasticsearch.ssl.verificationMode: none
 elasticsearch.username: "kibana_system"
 elasticsearch.password: "$elk_password"
 telemetry.enabled: false
@@ -161,6 +171,11 @@ apt install -y "elasticsearch=${elk_version}" "kibana=${elk_version}" "logstash=
     if_error_then_exit 'elasticsearch / logstash / kibana install failed, quit now'
 }
 
+generate_ssl_cert 'Elasticsearch' "$elasticsearch_ssl_key" "$elasticsearch_ssl_cert" "$elasticsearch_run_uid_gid"
+{
+    if_error_then_exit 'elasticsearch ssl cert generate failed, quit now'
+}
+
 update_file "$elasticsearch_conf_file" "$(elasticsearch_config_yml)"
 {
     if_error_then_exit 'elasticsearch config file write failed, quit now'
@@ -176,7 +191,7 @@ update_file "$logstash_conf_file" "$(logstash_config_yml)"
     if_error_then_exit 'logstash config file write failed, quit now'
 }
 
-generate_ssl_cert 'Kibana' "$kibana_ssl_key" "$kibana_ssl_cert" "$run_uid_gid"
+generate_ssl_cert 'Kibana' "$kibana_ssl_key" "$kibana_ssl_cert" "$kibana_run_uid_gid"
 {
     if_error_then_exit 'kibana ssl cert generate failed, quit now'
 }
@@ -193,14 +208,16 @@ systemctl restart 'elasticsearch'
 
 for i in $(seq 1 180); do
     sleep 3
-    curl -fsS -u "elastic:$elk_password" "http://127.0.0.1:${elasticsearch_http_port}" >'/dev/null' 2>&1 && break
+    curl -fsSk -u "elastic:$elk_password" "https://127.0.0.1:${elasticsearch_http_port}" >'/dev/null' 2>&1 && break
 done
 {
     if_error_then_exit 'elasticsearch is not ready, quit now'
 }
 
 printf '%s\n%s\n' "$elk_password" "$elk_password" \
-    | /usr/share/elasticsearch/bin/elasticsearch-reset-password -u kibana_system -i -b
+    | /usr/share/elasticsearch/bin/elasticsearch-reset-password -u kibana_system -i -b \
+        --url "https://127.0.0.1:${elasticsearch_http_port}" \
+        -E 'xpack.security.http.ssl.verification_mode=none'
 {
     if_error_then_exit 'kibana_system password reset failed, quit now'
 }
