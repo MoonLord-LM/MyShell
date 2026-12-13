@@ -117,8 +117,8 @@ prepare_common_command
 
 
 
-# ———————————————————————— Install ————————————————————————
 
+# ———————————————————————— Install ————————————————————————
 check_command_exist 'docker'
 {
     if_error_then_exit 'docker not installed, please install docker first'

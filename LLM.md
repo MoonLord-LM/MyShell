@@ -156,16 +156,17 @@ function deploy_myspringboot(){
 每个部署脚本，按固定的框架来组织代码，各个大段落之间固定保留 5 个空行  
 段落标题固定为 `# ` 加 24 个 `—`，加空格、段名、空格，再加 24 个 `—`  
 段名只使用 Config、Init、Install、Start 四个  
-头部注释里的 export 行和卸载提示行按需选取，没有凭据的软件不需要 export 行  
+头部注释里的 export 行和 apt remove 行用于卸载重装，按具体需要实现  
 
 代码示例：  
+
 ```bash
 #!/bin/bash
 
 # wget -O- --timeout=10 --no-cache 'https://raw.githubusercontent.com/MoonLord-LM/MyShell/master/bash/install/xxxxxx.sh' | bash
 
 # export XXXXXX_PASSWORD='<password>'
-# apt remove -y xxxxxx
+# apt remove -y xxxxxx && apt purge -y xxxxxx && rm -rf /etc/xxxxxx/
 
 # xxxxxx
 # https://github.com/xxxxxx/xxxxxx
