@@ -181,7 +181,7 @@ update_file "$elasticsearch_conf_file" "$(elasticsearch_config_yml)"
     if_error_then_exit 'elasticsearch config file write failed, quit now'
 }
 
-update_file "$elasticsearch_default_file" "$(elasticsearch_config_default)"
+update_file "$elasticsearch_default_file" "$(elasticsearch_config_default)" "$elasticsearch_run_uid_gid" '600'
 {
     if_error_then_exit 'elasticsearch default config write failed, quit now'
 }
@@ -196,7 +196,7 @@ generate_ssl_cert 'Kibana' "$kibana_ssl_key" "$kibana_ssl_cert" "$kibana_run_uid
     if_error_then_exit 'kibana ssl cert generate failed, quit now'
 }
 
-update_file "$kibana_conf_file" "$(kibana_config_yml)"
+update_file "$kibana_conf_file" "$(kibana_config_yml)" "$kibana_run_uid_gid" '600'
 {
     if_error_then_exit 'kibana config file write failed, quit now'
 }
@@ -208,10 +208,18 @@ systemctl restart 'elasticsearch'
 
 for i in $(seq 1 180); do
     sleep 3
-    curl -fsSk -u "elastic:$elk_password" "https://127.0.0.1:${elasticsearch_http_port}" >'/dev/null' 2>&1 && break
+    curl --insecure --silent --show-error "https://127.0.0.1:${elasticsearch_http_port}" >'/dev/null' 2>&1 && break
 done
 {
     if_error_then_exit 'elasticsearch is not ready, quit now'
+}
+
+printf '%s\n%s\n' "$elk_password" "$elk_password" \
+    | /usr/share/elasticsearch/bin/elasticsearch-reset-password -u elastic -i -b \
+        --url "https://127.0.0.1:${elasticsearch_http_port}" \
+        -E 'xpack.security.http.ssl.verification_mode=none'
+{
+    if_error_then_exit 'elastic password reset failed, quit now'
 }
 
 printf '%s\n%s\n' "$elk_password" "$elk_password" \
@@ -220,6 +228,11 @@ printf '%s\n%s\n' "$elk_password" "$elk_password" \
         -E 'xpack.security.http.ssl.verification_mode=none'
 {
     if_error_then_exit 'kibana_system password reset failed, quit now'
+}
+
+curl --fail --insecure --silent --show-error --user "elastic:$elk_password" "https://127.0.0.1:${elasticsearch_http_port}"
+{
+    if_error_then_exit 'elasticsearch check failed, quit now'
 }
 
 elk_server_ip=$(get_system_ip)
