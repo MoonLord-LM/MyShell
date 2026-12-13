@@ -35,8 +35,6 @@ kibana_server_port=15601
 
 elk_password="${ELK_PASSWORD:-$(head -c 32 '/dev/urandom' | base64 -w 0)}"
 
-run_uid_gid='elasticsearch:elasticsearch'
-
 function elasticsearch_config_yml(){
     cat <<EOF
 cluster.name: $(hostname)
@@ -185,27 +183,15 @@ update_file "$kibana_conf_file" "$(kibana_config_yml)"
     if_error_then_exit 'kibana config file write failed, quit now'
 }
 
-chown -R "$run_uid_gid" '/var/lib/elasticsearch' '/var/log/elasticsearch'
-{
-    if_error_then_exit 'elasticsearch directory chown failed, quit now'
-}
-
-systemctl daemon-reload
 systemctl restart 'elasticsearch'
 {
     if_error_then_exit 'elasticsearch service start failed, quit now'
 }
-systemctl enable 'elasticsearch'
 
-for i in $(seq 1 150); do
-    curl -fsS -u "elastic:$elk_password" "http://127.0.0.1:${elasticsearch_http_port}" >'/dev/null' 2>&1
-    if [ $? -eq 0 ]; then
-        break
-    fi
-    sleep 1
+for i in $(seq 1 180); do
+    sleep 3
+    curl -fsS -u "elastic:$elk_password" "http://127.0.0.1:${elasticsearch_http_port}" >'/dev/null' 2>&1 && break
 done
-
-curl -fsS -u "elastic:$elk_password" "http://127.0.0.1:${elasticsearch_http_port}" >'/dev/null' 2>&1
 {
     if_error_then_exit 'elasticsearch is not ready, quit now'
 }
@@ -216,21 +202,10 @@ printf '%s\n%s\n' "$elk_password" "$elk_password" \
     if_error_then_exit 'kibana_system password reset failed, quit now'
 }
 
-systemctl restart 'logstash'
-{
-    if_error_then_exit 'logstash service start failed, quit now'
-}
-systemctl enable 'logstash'
-
-systemctl restart 'kibana'
-{
-    if_error_then_exit 'kibana service start failed, quit now'
-}
-systemctl enable 'kibana'
-
 elk_server_ip=$(get_system_ip)
 log_important "elk server ip: ${elk_server_ip}"
-log_important "elasticsearch port: ${elasticsearch_http_port}"
+log_important "elasticsearch http port: ${elasticsearch_http_port}"
+log_important "elasticsearch transport port: ${elasticsearch_transport_port}"
 log_important "kibana port: ${kibana_server_port}"
 log_important "elastic password: ${elk_password}"
 log_important "kibana_system password: ${elk_password}"
@@ -240,8 +215,16 @@ log_important "kibana_system password: ${elk_password}"
 
 
 # ———————————————————————— Start ————————————————————————
+systemctl restart 'elasticsearch'
+systemctl enable 'elasticsearch'
 systemctl status --no-pager 'elasticsearch'
+
+systemctl restart 'logstash'
+systemctl enable 'logstash'
 systemctl status --no-pager 'logstash'
+
+systemctl restart 'kibana'
+systemctl enable 'kibana'
 systemctl status --no-pager 'kibana'
 
 show_tcp_listening
