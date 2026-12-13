@@ -32,25 +32,25 @@ logstash_conf_file='/etc/logstash/logstash.yml'
 
 kibana_conf_file='/etc/kibana/kibana.yml'
 kibana_server_port=15601
+kibana_ssl_key='/etc/kibana/certs/kibana.key'
+kibana_ssl_cert='/etc/kibana/certs/kibana.crt'
+
+run_uid_gid='kibana:kibana'
 
 elk_password="${ELK_PASSWORD:-$(head -c 32 '/dev/urandom' | base64 -w 0)}"
 
 function elasticsearch_config_yml(){
     cat <<EOF
+path.data: /var/lib/elasticsearch
+path.logs: /var/log/elasticsearch
 cluster.name: $(hostname)
-node.name: $(hostname)
-network.host: 127.0.0.1
 http.port: $elasticsearch_http_port
 transport.port: $elasticsearch_transport_port
 discovery.type: single-node
-path.data: /var/lib/elasticsearch
-path.logs: /var/log/elasticsearch
-xpack.security.enabled: true
 xpack.security.enrollment.enabled: false
 xpack.security.http.ssl.enabled: false
 xpack.security.transport.ssl.enabled: false
 xpack.ml.enabled: false
-xpack.monitoring.collection.enabled: false
 ingest.geoip.downloader.enabled: false
 EOF
 }
@@ -67,23 +67,21 @@ function logstash_config_yml(){
 path.data: /var/lib/logstash
 path.logs: /var/log/logstash
 pipeline.workers: 1
-pipeline.batch.size: 500
-pipeline.batch.delay: 50
-config.reload.automatic: false
 EOF
 }
 
 function kibana_config_yml(){
     cat <<EOF
-server.name: $(hostname)
+path.data: /var/lib/kibana
 server.host: "0.0.0.0"
 server.port: $kibana_server_port
+server.ssl.enabled: true
+server.ssl.key: ${kibana_ssl_key}
+server.ssl.certificate: ${kibana_ssl_cert}
 elasticsearch.hosts: ["http://127.0.0.1:${elasticsearch_http_port}"]
 elasticsearch.username: "kibana_system"
 elasticsearch.password: "$elk_password"
-i18n.locale: "zh-CN"
 telemetry.enabled: false
-path.data: /var/lib/kibana
 EOF
 }
 
@@ -178,6 +176,11 @@ update_file "$logstash_conf_file" "$(logstash_config_yml)"
     if_error_then_exit 'logstash config file write failed, quit now'
 }
 
+generate_ssl_cert 'Kibana' "$kibana_ssl_key" "$kibana_ssl_cert" "$run_uid_gid"
+{
+    if_error_then_exit 'kibana ssl cert generate failed, quit now'
+}
+
 update_file "$kibana_conf_file" "$(kibana_config_yml)"
 {
     if_error_then_exit 'kibana config file write failed, quit now'
@@ -207,6 +210,7 @@ log_important "elk server ip: ${elk_server_ip}"
 log_important "elasticsearch http port: ${elasticsearch_http_port}"
 log_important "elasticsearch transport port: ${elasticsearch_transport_port}"
 log_important "kibana port: ${kibana_server_port}"
+log_important "kibana dashboard url: https://${elk_server_ip}:${kibana_server_port}"
 log_important "elastic password: ${elk_password}"
 log_important "kibana_system password: ${elk_password}"
 
