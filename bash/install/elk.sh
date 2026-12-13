@@ -25,11 +25,9 @@ logstash_apt_version="1:${elk_version}-1"
 
 elasticsearch_conf_file='/etc/elasticsearch/elasticsearch.yml'
 elasticsearch_default_file='/etc/default/elasticsearch'
-elasticsearch_jvm_options_file='/etc/elasticsearch/jvm.options.d/elk.options'
 logstash_conf_file='/etc/logstash/logstash.yml'
 logstash_jvm_options_file='/etc/logstash/jvm.options'
 kibana_conf_file='/etc/kibana/kibana.yml'
-kibana_default_file='/etc/default/kibana'
 
 elk_password="${ELK_PASSWORD:-$(head -c 32 '/dev/urandom' | base64 -w 0)}"
 
@@ -59,13 +57,6 @@ function elasticsearch_config_default(){
     cat <<EOF
 ES_PATH_CONF=/etc/elasticsearch
 ELASTIC_PASSWORD=$elk_password
-EOF
-}
-
-function elasticsearch_config_jvm(){
-    cat <<EOF
--Xms512m
--Xmx512m
 EOF
 }
 
@@ -175,11 +166,6 @@ update_file "$elasticsearch_default_file" "$(elasticsearch_config_default)"
     if_error_then_exit 'elasticsearch default config write failed, quit now'
 }
 
-update_file "$elasticsearch_jvm_options_file" "$(elasticsearch_config_jvm)"
-{
-    if_error_then_exit 'elasticsearch jvm options write failed, quit now'
-}
-
 update_file "$logstash_conf_file" "$(logstash_config_yml)"
 {
     if_error_then_exit 'logstash config file write failed, quit now'
@@ -194,11 +180,6 @@ update_file "$logstash_jvm_options_file" "$logstash_jvm_options"
 update_file "$kibana_conf_file" "$(kibana_config_yml)"
 {
     if_error_then_exit 'kibana config file write failed, quit now'
-}
-
-update_file "$kibana_default_file" 'NODE_OPTIONS="--max-old-space-size=384"'
-{
-    if_error_then_exit 'kibana default config write failed, quit now'
 }
 
 chown -R "$run_uid_gid" '/var/lib/elasticsearch' '/var/log/elasticsearch'
