@@ -146,3 +146,104 @@ function deploy_myspringboot(){
   java -jar -Dserver.port=8080 'spring-cloud-gateway-server-0.0.1-SNAPSHOT.jar'
 }
 ```
+
+
+
+# 编码规范
+
+## 文件结构
+
+每个部署脚本，按固定的框架来组织代码，各个大段落之间固定保留 5 个空行  
+段落标题固定为 `# ` 加 24 个 `—`，加空格、段名、空格，再加 24 个 `—`  
+段名只使用 Config、Init、Install、Start 四个  
+头部注释里的 export 行和卸载提示行按需选取，没有凭据的软件不需要 export 行  
+
+代码示例：  
+```bash
+#!/bin/bash
+
+# wget -O- --timeout=10 --no-cache 'https://raw.githubusercontent.com/MoonLord-LM/MyShell/master/bash/install/xxxxxx.sh' | bash
+
+# export XXXXXX_PASSWORD='<password>'
+# apt remove -y xxxxxx
+
+# xxxxxx
+# https://github.com/xxxxxx/xxxxxx
+
+
+
+
+
+# ———————————————————————— Config ————————————————————————
+xxxxxx_conf_file='/etc/xxxxxx/xxxxxx.conf'
+xxxxxx_server_port=12345
+xxxxxx_password="${XXXXXX_PASSWORD:-$(head -c 32 '/dev/urandom' | base64 -w 0)}"
+run_uid_gid='xxxxxx:xxxxxx'
+
+function xxxxxx_config_conf(){
+    cat <<EOF
+port = $xxxxxx_server_port
+password = $xxxxxx_password
+EOF
+}
+
+
+
+
+
+# ———————————————————————— Init ————————————————————————
+tmp_file="/tmp/MyShell_My.sh_${RANDOM}_${RANDOM}_${RANDOM}_${RANDOM}.sh"
+wget -O "$tmp_file" --timeout=10 --no-cache 'https://raw.githubusercontent.com/MoonLord-LM/MyShell/master/bash/My.sh'
+if [ $? -ne 0 ]; then
+    echo -ne '\e[1;31m' && echo 'My.sh: download failed, quit now' && echo -ne '\e[0m'
+    rm -f "$tmp_file"
+    exit 1
+fi
+source "$tmp_file"
+if [ $? -ne 0 ]; then
+    echo -ne '\e[1;31m' && echo 'My.sh: load failed, quit now' && echo -ne '\e[0m'
+    rm -f "$tmp_file"
+    exit 1
+fi
+rm -f "$tmp_file"
+prepare_common_command
+
+
+
+
+
+# ———————————————————————— Install ————————————————————————
+check_command_exist 'xxxxxxd'
+if [ $? -eq 0 ]; then
+    log_info 'xxxxxx already installed, quit now'
+    exit 0
+fi
+
+log_warn 'if $XXXXXX_PASSWORD is not set, a random password will be generated:'
+log_warn "export XXXXXX_PASSWORD='<password>'"
+
+install_software 'xxxxxx'
+{
+    if_error_then_exit 'xxxxxx install failed, quit now'
+}
+
+prepare_dir '/var/lib/xxxxxx' "$run_uid_gid"
+update_file "$xxxxxx_conf_file" "$(xxxxxx_config_conf)" "$run_uid_gid" '600'
+{
+    if_error_then_exit 'xxxxxx config write failed, quit now'
+}
+
+log_important "xxxxxx password: ${xxxxxx_password}"
+
+
+
+
+
+# ———————————————————————— Start ————————————————————————
+systemctl restart 'xxxxxx'
+systemctl enable 'xxxxxx'
+systemctl status --no-pager 'xxxxxx'
+
+show_tcp_listening
+
+```
