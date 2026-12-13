@@ -15,19 +15,24 @@
 
 
 # ———————————————————————— Config ————————————————————————
-elastic_apt_repo_url='https://artifacts.elastic.co/packages/9.x/apt'
-elastic_gpg_key_url='https://artifacts.elastic.co/GPG-KEY-elasticsearch'
-elastic_gpg_key_file='/usr/share/keyrings/elastic-keyring.gpg'
-elastic_apt_source_file='/etc/apt/sources.list.d/elastic-9.x.list'
+elk_apt_repo_url='https://artifacts.elastic.co/packages/9.x/apt'
+elk_gpg_key_url='https://artifacts.elastic.co/GPG-KEY-elasticsearch'
+elk_gpg_key_file='/usr/share/keyrings/elastic-keyring.gpg'
+elk_apt_source_file='/etc/apt/sources.list.d/elastic-9.x.list'
 
 elk_version='9.6.0'
 logstash_apt_version="1:${elk_version}-1"
 
 elasticsearch_conf_file='/etc/elasticsearch/elasticsearch.yml'
 elasticsearch_default_file='/etc/default/elasticsearch'
+elasticsearch_http_port=19200
+elasticsearch_transport_port=19300
+
 logstash_conf_file='/etc/logstash/logstash.yml'
 logstash_jvm_options_file='/etc/logstash/jvm.options'
+
 kibana_conf_file='/etc/kibana/kibana.yml'
+kibana_server_port=15601
 
 elk_password="${ELK_PASSWORD:-$(head -c 32 '/dev/urandom' | base64 -w 0)}"
 
@@ -38,8 +43,8 @@ function elasticsearch_config_yml(){
 cluster.name: moonlord-elk-test
 node.name: elk-node-1
 network.host: 127.0.0.1
-http.port: 9200
-transport.port: 9300
+http.port: $elasticsearch_http_port
+transport.port: $elasticsearch_transport_port
 discovery.type: single-node
 path.data: /var/lib/elasticsearch
 path.logs: /var/log/elasticsearch
@@ -75,8 +80,8 @@ function kibana_config_yml(){
     cat <<EOF
 server.name: moonlord-elk-test
 server.host: "0.0.0.0"
-server.port: 5601
-elasticsearch.hosts: ["http://127.0.0.1:9200"]
+server.port: $kibana_server_port
+elasticsearch.hosts: ["http://127.0.0.1:${elasticsearch_http_port}"]
 elasticsearch.username: "kibana_system"
 elasticsearch.password: "$elk_password"
 i18n.locale: "zh-CN"
@@ -129,21 +134,21 @@ log_warn "export ELK_PASSWORD='<password>'"
 
 export DEBIAN_FRONTEND=noninteractive
 
-tmp_file="/tmp/elastic-gpg-key_${RANDOM}_${RANDOM}_${RANDOM}_${RANDOM}.asc"
-wget -O "$tmp_file" --timeout=120 --no-cache "$elastic_gpg_key_url"
+tmp_file="/tmp/elk-gpg-key_${RANDOM}_${RANDOM}_${RANDOM}_${RANDOM}.asc"
+wget -O "$tmp_file" --timeout=120 --no-cache "$elk_gpg_key_url"
 {
-    if_error_then_exit 'elastic gpg key download failed, quit now'
+    if_error_then_exit 'elk gpg key download failed, quit now'
 }
 
-gpg --dearmor --yes -o "$elastic_gpg_key_file" "$tmp_file"
+gpg --dearmor --yes -o "$elk_gpg_key_file" "$tmp_file"
 {
-    if_error_then_exit 'elastic gpg key dearmor failed, quit now'
+    if_error_then_exit 'elk gpg key dearmor failed, quit now'
 }
 rm -f "$tmp_file"
 
-update_file "$elastic_apt_source_file" "deb [signed-by=$elastic_gpg_key_file] $elastic_apt_repo_url stable main"
+update_file "$elk_apt_source_file" "deb [signed-by=$elk_gpg_key_file] $elk_apt_repo_url stable main"
 {
-    if_error_then_exit 'elastic apt source setup failed, quit now'
+    if_error_then_exit 'elk apt source setup failed, quit now'
 }
 
 apt update -y
@@ -188,21 +193,21 @@ chown -R "$run_uid_gid" '/var/lib/elasticsearch' '/var/log/elasticsearch'
 }
 
 systemctl daemon-reload
-systemctl enable 'elasticsearch.service'
-systemctl restart 'elasticsearch.service'
+systemctl restart 'elasticsearch'
 {
     if_error_then_exit 'elasticsearch service start failed, quit now'
 }
+systemctl enable 'elasticsearch'
 
 for i in $(seq 1 150); do
-    curl -fsS -u "elastic:$elk_password" 'http://127.0.0.1:9200' >'/dev/null' 2>&1
+    curl -fsS -u "elastic:$elk_password" "http://127.0.0.1:${elasticsearch_http_port}" >'/dev/null' 2>&1
     if [ $? -eq 0 ]; then
         break
     fi
     sleep 1
 done
 
-curl -fsS -u "elastic:$elk_password" 'http://127.0.0.1:9200' >'/dev/null' 2>&1
+curl -fsS -u "elastic:$elk_password" "http://127.0.0.1:${elasticsearch_http_port}" >'/dev/null' 2>&1
 {
     if_error_then_exit 'elasticsearch is not ready, quit now'
 }
@@ -213,22 +218,22 @@ printf '%s\n%s\n' "$elk_password" "$elk_password" \
     if_error_then_exit 'kibana_system password reset failed, quit now'
 }
 
-systemctl enable 'logstash.service'
-systemctl restart 'logstash.service'
+systemctl restart 'logstash'
 {
     if_error_then_exit 'logstash service start failed, quit now'
 }
+systemctl enable 'logstash'
 
-systemctl enable 'kibana.service'
-systemctl restart 'kibana.service'
+systemctl restart 'kibana'
 {
     if_error_then_exit 'kibana service start failed, quit now'
 }
+systemctl enable 'kibana'
 
 elk_server_ip=$(get_system_ip)
 log_important "elk server ip: ${elk_server_ip}"
-log_important "elasticsearch port: 9200"
-log_important "kibana port: 5601"
+log_important "elasticsearch port: ${elasticsearch_http_port}"
+log_important "kibana port: ${kibana_server_port}"
 log_important "elastic password: ${elk_password}"
 log_important "kibana_system password: ${elk_password}"
 
@@ -237,8 +242,8 @@ log_important "kibana_system password: ${elk_password}"
 
 
 # ———————————————————————— Start ————————————————————————
-systemctl status --no-pager 'elasticsearch.service'
-systemctl status --no-pager 'logstash.service'
-systemctl status --no-pager 'kibana.service'
+systemctl status --no-pager 'elasticsearch'
+systemctl status --no-pager 'logstash'
+systemctl status --no-pager 'kibana'
 
 show_tcp_listening
