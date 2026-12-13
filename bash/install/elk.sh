@@ -29,7 +29,6 @@ elasticsearch_http_port=19200
 elasticsearch_transport_port=19300
 
 logstash_conf_file='/etc/logstash/logstash.yml'
-logstash_jvm_options_file='/etc/logstash/jvm.options'
 
 kibana_conf_file='/etc/kibana/kibana.yml'
 kibana_server_port=15601
@@ -40,8 +39,8 @@ run_uid_gid='elasticsearch:elasticsearch'
 
 function elasticsearch_config_yml(){
     cat <<EOF
-cluster.name: moonlord-elk-test
-node.name: elk-node-1
+cluster.name: $(hostname)
+node.name: $(hostname)
 network.host: 127.0.0.1
 http.port: $elasticsearch_http_port
 transport.port: $elasticsearch_transport_port
@@ -78,7 +77,7 @@ EOF
 
 function kibana_config_yml(){
     cat <<EOF
-server.name: moonlord-elk-test
+server.name: $(hostname)
 server.host: "0.0.0.0"
 server.port: $kibana_server_port
 elasticsearch.hosts: ["http://127.0.0.1:${elasticsearch_http_port}"]
@@ -116,16 +115,21 @@ prepare_common_command
 
 
 # ———————————————————————— Install ————————————————————————
-dpkg-query -W -f='${Status}' 'elasticsearch' 2>'/dev/null' | grep -q 'install ok installed'
-elasticsearch_installed=$?
-dpkg-query -W -f='${Status}' 'logstash' 2>'/dev/null' | grep -q 'install ok installed'
-logstash_installed=$?
-dpkg-query -W -f='${Status}' 'kibana' 2>'/dev/null' | grep -q 'install ok installed'
-kibana_installed=$?
-
-[[ "$elasticsearch_installed" -eq 0 && "$logstash_installed" -eq 0 && "$kibana_installed" -eq 0 ]]
+check_command_exist '/usr/share/elasticsearch/bin/elasticsearch'
 if [ $? -eq 0 ]; then
-    log_info 'elasticsearch, logstash and kibana already installed, quit now'
+    log_info 'elasticsearch already installed, quit now'
+    exit 0
+fi
+
+check_command_exist '/usr/share/logstash/bin/logstash'
+if [ $? -eq 0 ]; then
+    log_info 'logstash already installed, quit now'
+    exit 0
+fi
+
+check_command_exist '/usr/share/kibana/bin/kibana'
+if [ $? -eq 0 ]; then
+    log_info 'kibana already installed, quit now'
     exit 0
 fi
 
@@ -174,12 +178,6 @@ update_file "$elasticsearch_default_file" "$(elasticsearch_config_default)"
 update_file "$logstash_conf_file" "$(logstash_config_yml)"
 {
     if_error_then_exit 'logstash config file write failed, quit now'
-}
-
-logstash_jvm_options=$(sed -e 's/^-Xms.*/-Xms256m/' -e 's/^-Xmx.*/-Xmx256m/' "$logstash_jvm_options_file")
-update_file "$logstash_jvm_options_file" "$logstash_jvm_options"
-{
-    if_error_then_exit 'logstash jvm options write failed, quit now'
 }
 
 update_file "$kibana_conf_file" "$(kibana_config_yml)"
