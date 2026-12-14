@@ -1,0 +1,75 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "analyzer": {
+        "char1": { "type": "custom", "tokenizer": "ng1", "filter": ["lowercase"] },
+        "char2": { "type": "custom", "tokenizer": "ng2", "filter": ["lowercase"] },
+        "char3": { "type": "custom", "tokenizer": "ng3", "filter": ["lowercase"] },
+        "char4": { "type": "custom", "tokenizer": "ng4", "filter": ["lowercase"] },
+        "char5": { "type": "custom", "tokenizer": "ng5", "filter": ["lowercase"] }
+      },
+      "tokenizer": {
+        "ng1": { "type": "ngram", "min_gram": 1, "max_gram": 1, "token_chars": [] },
+        "ng2": { "type": "ngram", "min_gram": 2, "max_gram": 2, "token_chars": [] },
+        "ng3": { "type": "ngram", "min_gram": 3, "max_gram": 3, "token_chars": [] },
+        "ng4": { "type": "ngram", "min_gram": 4, "max_gram": 4, "token_chars": [] },
+        "ng5": { "type": "ngram", "min_gram": 5, "max_gram": 5, "token_chars": [] }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "id": { "type": "long" },
+      "share_url": { "type": "keyword" },
+      "check_valid": { "type": "long" },
+      "check_status": { "type": "long" },
+      "check_code": { "type": "long" },
+      "check_message": { "type": "keyword" },
+      "check_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "check_time_format": { "type": "keyword" },
+      "share_title": {
+        "type": "text", "index": false,
+        "fields": {
+          "char1": { "type": "text", "index": true, "analyzer": "char1", "search_analyzer": "char1" },
+          "char2": { "type": "text", "index": true, "analyzer": "char2", "search_analyzer": "char2" },
+          "char3": { "type": "text", "index": true, "analyzer": "char3", "search_analyzer": "char3" },
+          "char4": { "type": "text", "index": true, "analyzer": "char4", "search_analyzer": "char4" },
+          "char5": { "type": "text", "index": true, "analyzer": "char5", "search_analyzer": "char5" }
+        }
+      },
+      "share_desc": {
+        "type": "text", "index": false,
+        "fields": {
+          "char1": { "type": "text", "index": true, "analyzer": "char1", "search_analyzer": "char1" },
+          "char2": { "type": "text", "index": true, "analyzer": "char2", "search_analyzer": "char2" },
+          "char3": { "type": "text", "index": true, "analyzer": "char3", "search_analyzer": "char3" },
+          "char4": { "type": "text", "index": true, "analyzer": "char4", "search_analyzer": "char4" },
+          "char5": { "type": "text", "index": true, "analyzer": "char5", "search_analyzer": "char5" }
+        }
+      },
+      "share_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "share_time_format": { "type": "keyword" },
+      "author": { "type": "keyword" },
+      "file_entry_count": { "type": "long" },
+      "file_count": { "type": "long" },
+      "file_size": { "type": "long" },
+      "share_url_type": { "type": "long" },
+      "share_expired_type": { "type": "long" },
+      "share_status": { "type": "long" },
+      "share_expired_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "share_expired_time_format": { "type": "keyword" },
+      "share_created_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "share_created_time_format": { "type": "keyword" },
+      "share_updated_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "share_updated_time_format": { "type": "keyword" },
+      "share_first_file_updated_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "share_first_file_updated_time_format": { "type": "keyword" },
+      "created_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "created_time_format": { "type": "keyword" },
+      "updated_time": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "updated_time_format": { "type": "keyword" }
+    }
+  }
+}
