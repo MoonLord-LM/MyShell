@@ -112,10 +112,17 @@ EOF
 }
 
 function logstash_config_jvm(){
-    sed -E \
+    local content=$(sed -E \
         -e "s/^[[:space:]]*-Xms.*\$/-Xms${logstash_jvm_xms}/" \
         -e "s/^[[:space:]]*-Xmx.*\$/-Xmx${logstash_jvm_xmx}/" \
-        "$logstash_jvm_options_file"
+        "$logstash_jvm_options_file")
+    if ! printf '%s\n' "$content" | grep -q "^-Xms${logstash_jvm_xms}\$"; then
+        content=$(printf '%s\n-Xms%s' "$content" "${logstash_jvm_xms}")
+    fi
+    if ! printf '%s\n' "$content" | grep -q "^-Xmx${logstash_jvm_xmx}\$"; then
+        content=$(printf '%s\n-Xmx%s' "$content" "${logstash_jvm_xmx}")
+    fi
+    echo "$content"
 }
 
 function kibana_config_node_options(){
@@ -123,11 +130,10 @@ function kibana_config_node_options(){
         -e "s/^[[:space:]]*#[[:space:]]*--max-old-space-size=.*\$/--max-old-space-size=${kibana_node_max_old_space_size}/" \
         -e "s/^[[:space:]]*--max-old-space-size=.*\$/--max-old-space-size=${kibana_node_max_old_space_size}/" \
         "$kibana_node_options_file")
-    if printf '%s\n' "$content" | grep -q "^--max-old-space-size=${kibana_node_max_old_space_size}\$"; then
-        echo "$content"
-    else
-        printf '%s\n--max-old-space-size=%s\n' "$content" "${kibana_node_max_old_space_size}"
+    if ! printf '%s\n' "$content" | grep -q "^--max-old-space-size=${kibana_node_max_old_space_size}\$"; then
+        content=$(printf '%s\n--max-old-space-size=%s' "$content" "${kibana_node_max_old_space_size}")
     fi
+    echo "$content"
 }
 
 
