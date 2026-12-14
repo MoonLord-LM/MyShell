@@ -254,3 +254,8 @@ show_tcp_listening
 为了安全考虑，不建议使用默认端口号，并且建议使用 10000 以上的端口号  
 因此，比如 MySQL 的默认端口号是 3306，建议改为使用 13306  
 注意不要和本工程内的其它服务的安装脚本的端口号冲突  
+
+## 补充配置
+
+有时候，需要在类似 `*/sysctl.d/`、`*/conf.d/`、`*/jvm.options.d/` 之类的地方补充配置文件  
+应该把配置文件命名为类似 `99-MyShell-custom.conf`、`99-MyShell-custom.ini`、`99-MyShell-custom.options` 的形式  

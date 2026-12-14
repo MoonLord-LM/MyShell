@@ -30,12 +30,21 @@ elasticsearch_transport_port=19300
 elasticsearch_ssl_key='/etc/elasticsearch/certs/elasticsearch.key'
 elasticsearch_ssl_cert='/etc/elasticsearch/certs/elasticsearch.crt'
 
+elasticsearch_jvm_options_file='/etc/elasticsearch/jvm.options.d/99-MyShell-custom.options'
+elasticsearch_jvm_xms='128m'
+elasticsearch_jvm_xmx='1g'
+
 logstash_conf_file='/etc/logstash/logstash.yml'
+logstash_jvm_options_file='/etc/logstash/jvm.options'
+logstash_jvm_xms='128m'
+logstash_jvm_xmx='1g'
 
 kibana_conf_file='/etc/kibana/kibana.yml'
+kibana_node_options_file='/etc/kibana/node.options'
 kibana_server_port=15601
 kibana_ssl_key='/etc/kibana/certs/kibana.key'
 kibana_ssl_cert='/etc/kibana/certs/kibana.crt'
+kibana_node_max_old_space_size=2048
 
 elasticsearch_run_uid_gid='elasticsearch:elasticsearch'
 kibana_run_uid_gid='kibana:kibana'
@@ -93,6 +102,32 @@ elasticsearch.username: "kibana_system"
 elasticsearch.password: "$elk_password"
 telemetry.enabled: false
 EOF
+}
+
+function elasticsearch_config_jvm(){
+    cat <<EOF
+-Xms${elasticsearch_jvm_xms}
+-Xmx${elasticsearch_jvm_xmx}
+EOF
+}
+
+function logstash_config_jvm(){
+    sed -E \
+        -e "s/^[[:space:]]*-Xms.*\$/-Xms${logstash_jvm_xms}/" \
+        -e "s/^[[:space:]]*-Xmx.*\$/-Xmx${logstash_jvm_xmx}/" \
+        "$logstash_jvm_options_file"
+}
+
+function kibana_config_node_options(){
+    local content=$(sed -E \
+        -e "s/^[[:space:]]*#[[:space:]]*--max-old-space-size=.*\$/--max-old-space-size=${kibana_node_max_old_space_size}/" \
+        -e "s/^[[:space:]]*--max-old-space-size=.*\$/--max-old-space-size=${kibana_node_max_old_space_size}/" \
+        "$kibana_node_options_file")
+    if printf '%s\n' "$content" | grep -q "^--max-old-space-size=${kibana_node_max_old_space_size}\$"; then
+        echo "$content"
+    else
+        printf '%s\n--max-old-space-size=%s\n' "$content" "${kibana_node_max_old_space_size}"
+    fi
 }
 
 
@@ -171,6 +206,21 @@ apt install -y "elasticsearch=${elk_version}" "kibana=${elk_version}" "logstash=
     if_error_then_exit 'elasticsearch / logstash / kibana install failed, quit now'
 }
 
+update_file "$elasticsearch_jvm_options_file" "$(elasticsearch_config_jvm)" "$elasticsearch_run_uid_gid" '600'
+{
+    if_error_then_exit 'elasticsearch jvm options write failed, quit now'
+}
+
+update_file "$logstash_jvm_options_file" "$(logstash_config_jvm)"
+{
+    if_error_then_exit 'logstash jvm options write failed, quit now'
+}
+
+update_file "$kibana_node_options_file" "$(kibana_config_node_options)"
+{
+    if_error_then_exit 'kibana node options write failed, quit now'
+}
+
 generate_ssl_cert 'Elasticsearch' "$elasticsearch_ssl_key" "$elasticsearch_ssl_cert" "$elasticsearch_run_uid_gid"
 {
     if_error_then_exit 'elasticsearch ssl cert generate failed, quit now'
@@ -215,7 +265,7 @@ done
 }
 
 printf '%s\n%s\n' "$elk_password" "$elk_password" \
-    | /usr/share/elasticsearch/bin/elasticsearch-reset-password -u elastic -i -b \
+    | /usr/share/elasticsearch/bin/elasticsearch-reset-password -u elastic -i -b -f \
         --url "https://127.0.0.1:${elasticsearch_http_port}" \
         -E 'xpack.security.http.ssl.verification_mode=none'
 {
@@ -223,7 +273,7 @@ printf '%s\n%s\n' "$elk_password" "$elk_password" \
 }
 
 printf '%s\n%s\n' "$elk_password" "$elk_password" \
-    | /usr/share/elasticsearch/bin/elasticsearch-reset-password -u kibana_system -i -b \
+    | /usr/share/elasticsearch/bin/elasticsearch-reset-password -u kibana_system -i -b -f \
         --url "https://127.0.0.1:${elasticsearch_http_port}" \
         -E 'xpack.security.http.ssl.verification_mode=none'
 {
