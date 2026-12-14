@@ -38,6 +38,8 @@ logstash_conf_file='/etc/logstash/logstash.yml'
 logstash_jvm_options_file='/etc/logstash/jvm.options'
 logstash_jvm_xms='128m'
 logstash_jvm_xmx='1g'
+logstash_jdbc_driver_url='https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar'
+logstash_jdbc_driver_file='/opt/elk/jdbc/mysql-connector-j-26.10.0.jar'
 
 kibana_conf_file='/etc/kibana/kibana.yml'
 kibana_node_options_file='/etc/kibana/node.options'
@@ -212,6 +214,12 @@ apt install -y "elasticsearch=${elk_version}" "kibana=${elk_version}" "logstash=
     if_error_then_exit 'elasticsearch / logstash / kibana install failed, quit now'
 }
 
+prepare_dir '/opt/elk/jdbc' 'root:root'
+wget -O "$logstash_jdbc_driver_file" --timeout=120 --no-cache "$logstash_jdbc_driver_url"
+{
+    if_error_then_exit 'logstash jdbc driver download failed, quit now'
+}
+
 update_file "$elasticsearch_jvm_options_file" "$(elasticsearch_config_jvm)" "$elasticsearch_run_uid_gid" '600'
 {
     if_error_then_exit 'elasticsearch jvm options write failed, quit now'
@@ -299,6 +307,7 @@ log_important "kibana port: ${kibana_server_port}"
 log_important "kibana dashboard url: https://${elk_server_ip}:${kibana_server_port}"
 log_important "elastic password: ${elk_password}"
 log_important "kibana_system password: ${elk_password}"
+log_important "logstash pipeline configs (*.conf) should be placed in /etc/logstash/conf.d/"
 
 
 
