@@ -42,11 +42,12 @@ logstash_jdbc_driver_url='https://repo1.maven.org/maven2/com/mysql/mysql-connect
 logstash_jdbc_driver_file='/opt/elk/jdbc/mysql-connector-j-26.10.0.jar'
 
 kibana_conf_file='/etc/kibana/kibana.yml'
-kibana_node_options_file='/etc/kibana/node.options'
 kibana_server_port=15601
 kibana_ssl_key='/etc/kibana/certs/kibana.key'
 kibana_ssl_cert='/etc/kibana/certs/kibana.crt'
-kibana_node_max_old_space_size=2048
+
+kibana_node_options_file='/etc/kibana/node.options'
+kibana_node_max_old_space_size=1024
 
 elasticsearch_run_uid_gid='elasticsearch:elasticsearch'
 kibana_run_uid_gid='kibana:kibana'
