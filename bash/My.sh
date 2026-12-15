@@ -1070,6 +1070,75 @@ function set_memory_swap_prefer_process(){
     log_info 'set_memory_swap_prefer_process ok, show current value'
     sysctl 'vm.swappiness'
 }
+# 卸载内核崩溃转储工具，释放预留内存，需重启生效
+function disable_kdump_memory(){
+    check_system_is_ubuntu || check_system_is_debian
+    if [ $? -ne 0 ]; then
+        log_error 'disable_kdump_memory failed, unknown system'
+        return 1
+    fi
+
+    log_info 'disable_kdump_memory begin'
+    remove_software 'kdump-tools'
+    if [ $? -ne 0 ]; then
+        log_error 'disable_kdump_memory failed, remove kdump-tools error'
+        return 1
+    fi
+    remove_software 'kexec-tools'
+    if [ $? -ne 0 ]; then
+        log_error 'disable_kdump_memory failed, remove kexec-tools error'
+        return 1
+    fi
+    remove_software 'crash'
+    if [ $? -ne 0 ]; then
+        log_error 'disable_kdump_memory failed, remove crash error'
+        return 1
+    fi
+
+    local kdump_grub_file=''
+    for kdump_grub_file in /etc/default/grub.d/*kdump*; do
+        if [ ! -f "$kdump_grub_file" ]; then
+            continue
+        fi
+        backup_file "$kdump_grub_file"
+        if [ $? -ne 0 ]; then
+            log_error "disable_kdump_memory failed, backup_file \"$kdump_grub_file\" error"
+            return 1
+        fi
+        rm -f "$kdump_grub_file"
+        if [ $? -ne 0 ]; then
+            log_error "disable_kdump_memory failed, remove \"$kdump_grub_file\" error"
+            return 1
+        fi
+        log_warn "disable_kdump_memory removed \"$kdump_grub_file\""
+    done
+
+    local grub_file='/etc/default/grub'
+    if [ -f "$grub_file" ]; then
+        grep -q 'crashkernel' "$grub_file"
+        if [ $? -eq 0 ]; then
+            backup_file "$grub_file"
+            if [ $? -ne 0 ]; then
+                log_error "disable_kdump_memory failed, backup_file \"$grub_file\" error"
+                return 1
+            fi
+            sed -i "s/ *crashkernel=[^[:space:]\"']*//g" "$grub_file"
+            if [ $? -ne 0 ]; then
+                log_error "disable_kdump_memory failed, modify \"$grub_file\" error"
+                return 1
+            fi
+            log_warn "disable_kdump_memory removed crashkernel from \"$grub_file\""
+        fi
+    fi
+
+    update-grub
+    if [ $? -ne 0 ]; then
+        log_error 'disable_kdump_memory failed, update-grub error'
+        return 1
+    fi
+
+    log_important 'disable_kdump_memory ok, please reboot the system manually to release the reserved memory'
+}
 
 
 
