@@ -193,7 +193,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+                        "expr": "100 * ((node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) + (node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes)) / (node_memory_MemTotal_bytes + node_memory_SwapTotal_bytes)",
                         "legendFormat": "CC-5TH-BDAY-VPS1",
                         "range": true
                       },
@@ -214,7 +214,7 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+                        "expr": "100 * ((node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) + (node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes)) / (node_memory_MemTotal_bytes + node_memory_SwapTotal_bytes)",
                         "legendFormat": "CC-5TH-BDAY-VPS2",
                         "range": true
                       },
