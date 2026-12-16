@@ -35,6 +35,12 @@ elasticsearch_jvm_xms='128m'
 elasticsearch_jvm_xmx='1g'
 
 logstash_conf_file='/etc/logstash/logstash.yml'
+logstash_api_host='0.0.0.0'
+logstash_api_port=19600
+logstash_api_username='logstash'
+logstash_ssl_keystore='/etc/logstash/certs/logstash.p12'
+logstash_keytool='/usr/share/logstash/jdk/bin/keytool'
+
 logstash_jvm_options_file='/etc/logstash/jvm.options'
 logstash_jvm_xms='128m'
 logstash_jvm_xmx='1g'
@@ -50,9 +56,17 @@ kibana_node_options_file='/etc/kibana/node.options'
 kibana_node_max_old_space_size=2048
 
 elasticsearch_run_uid_gid='elasticsearch:elasticsearch'
+logstash_run_uid_gid='logstash:logstash'
 kibana_run_uid_gid='kibana:kibana'
 
 elk_password="${ELK_PASSWORD:-$(head -c 32 '/dev/urandom' | base64 -w 0)}"
+
+function elasticsearch_config_jvm(){
+    cat <<EOF
+-Xms${elasticsearch_jvm_xms}
+-Xmx${elasticsearch_jvm_xmx}
+EOF
+}
 
 function elasticsearch_config_yml(){
     cat <<EOF
@@ -88,7 +102,29 @@ function logstash_config_yml(){
 path.data: /var/lib/logstash
 path.logs: /var/log/logstash
 pipeline.workers: 1
+api.http.host: "$logstash_api_host"
+api.http.port: $logstash_api_port
+api.auth.type: basic
+api.auth.basic.username: "$logstash_api_username"
+api.auth.basic.password: "$elk_password"
+api.ssl.enabled: true
+api.ssl.keystore.path: "$logstash_ssl_keystore"
+api.ssl.keystore.password: "$elk_password"
 EOF
+}
+
+function logstash_config_jvm(){
+    local content=$(sed -E \
+        -e "s/^[[:space:]]*-Xms.*\$/-Xms${logstash_jvm_xms}/" \
+        -e "s/^[[:space:]]*-Xmx.*\$/-Xmx${logstash_jvm_xmx}/" \
+        "$logstash_jvm_options_file")
+    if ! printf '%s\n' "$content" | grep -q "^-Xms${logstash_jvm_xms}\$"; then
+        content=$(printf '%s\n-Xms%s' "$content" "${logstash_jvm_xms}")
+    fi
+    if ! printf '%s\n' "$content" | grep -q "^-Xmx${logstash_jvm_xmx}\$"; then
+        content=$(printf '%s\n-Xmx%s' "$content" "${logstash_jvm_xmx}")
+    fi
+    echo "$content"
 }
 
 function kibana_config_yml(){
@@ -105,27 +141,6 @@ elasticsearch.username: "kibana_system"
 elasticsearch.password: "$elk_password"
 telemetry.enabled: false
 EOF
-}
-
-function elasticsearch_config_jvm(){
-    cat <<EOF
--Xms${elasticsearch_jvm_xms}
--Xmx${elasticsearch_jvm_xmx}
-EOF
-}
-
-function logstash_config_jvm(){
-    local content=$(sed -E \
-        -e "s/^[[:space:]]*-Xms.*\$/-Xms${logstash_jvm_xms}/" \
-        -e "s/^[[:space:]]*-Xmx.*\$/-Xmx${logstash_jvm_xmx}/" \
-        "$logstash_jvm_options_file")
-    if ! printf '%s\n' "$content" | grep -q "^-Xms${logstash_jvm_xms}\$"; then
-        content=$(printf '%s\n-Xms%s' "$content" "${logstash_jvm_xms}")
-    fi
-    if ! printf '%s\n' "$content" | grep -q "^-Xmx${logstash_jvm_xmx}\$"; then
-        content=$(printf '%s\n-Xmx%s' "$content" "${logstash_jvm_xmx}")
-    fi
-    echo "$content"
 }
 
 function kibana_config_node_options(){
@@ -221,21 +236,6 @@ wget -O "$logstash_jdbc_driver_file" --timeout=120 --no-cache "$logstash_jdbc_dr
     if_error_then_exit 'logstash jdbc driver download failed, quit now'
 }
 
-update_file "$elasticsearch_jvm_options_file" "$(elasticsearch_config_jvm)" "$elasticsearch_run_uid_gid" '600'
-{
-    if_error_then_exit 'elasticsearch jvm options write failed, quit now'
-}
-
-update_file "$logstash_jvm_options_file" "$(logstash_config_jvm)"
-{
-    if_error_then_exit 'logstash jvm options write failed, quit now'
-}
-
-update_file "$kibana_node_options_file" "$(kibana_config_node_options)"
-{
-    if_error_then_exit 'kibana node options write failed, quit now'
-}
-
 generate_ssl_cert 'Elasticsearch' "$elasticsearch_ssl_key" "$elasticsearch_ssl_cert" "$elasticsearch_run_uid_gid"
 {
     if_error_then_exit 'elasticsearch ssl cert generate failed, quit now'
@@ -251,9 +251,43 @@ update_file "$elasticsearch_default_file" "$(elasticsearch_config_default)" "$el
     if_error_then_exit 'elasticsearch default config write failed, quit now'
 }
 
+update_file "$elasticsearch_jvm_options_file" "$(elasticsearch_config_jvm)" "$elasticsearch_run_uid_gid" '600'
+{
+    if_error_then_exit 'elasticsearch jvm options write failed, quit now'
+}
+
+mkdir -p "$(dirname "$logstash_ssl_keystore")"
+rm -f "$logstash_ssl_keystore"
+"$logstash_keytool" -genkeypair \
+    -alias 'logstash' \
+    -keyalg 'RSA' -keysize 4096 \
+    -validity 365000 \
+    -dname "CN=Logstash" \
+    -keystore "$logstash_ssl_keystore" \
+    -storetype 'PKCS12' \
+    -storepass "$elk_password" \
+    -keypass "$elk_password" \
+    -noprompt
+{
+    if_error_then_exit 'logstash ssl keystore generate failed, quit now'
+}
+chown "$logstash_run_uid_gid" "$logstash_ssl_keystore"
+{
+    if_error_then_exit 'logstash ssl keystore chown failed, quit now'
+}
+chmod 600 "$logstash_ssl_keystore"
+{
+    if_error_then_exit 'logstash ssl keystore chmod failed, quit now'
+}
+
 update_file "$logstash_conf_file" "$(logstash_config_yml)"
 {
     if_error_then_exit 'logstash config file write failed, quit now'
+}
+
+update_file "$logstash_jvm_options_file" "$(logstash_config_jvm)"
+{
+    if_error_then_exit 'logstash jvm options write failed, quit now'
 }
 
 generate_ssl_cert 'Kibana' "$kibana_ssl_key" "$kibana_ssl_cert" "$kibana_run_uid_gid"
@@ -264,6 +298,11 @@ generate_ssl_cert 'Kibana' "$kibana_ssl_key" "$kibana_ssl_cert" "$kibana_run_uid
 update_file "$kibana_conf_file" "$(kibana_config_yml)" "$kibana_run_uid_gid" '600'
 {
     if_error_then_exit 'kibana config file write failed, quit now'
+}
+
+update_file "$kibana_node_options_file" "$(kibana_config_node_options)"
+{
+    if_error_then_exit 'kibana node options write failed, quit now'
 }
 
 systemctl restart 'elasticsearch'
