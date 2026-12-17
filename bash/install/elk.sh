@@ -103,6 +103,7 @@ path.data: /var/lib/logstash
 path.logs: /var/log/logstash
 pipeline.workers: 1
 pipeline.batch.size: 50
+queue.type: persisted
 api.http.host: "$logstash_api_host"
 api.http.port: $logstash_api_port
 api.auth.type: basic
