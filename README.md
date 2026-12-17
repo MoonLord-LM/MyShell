@@ -101,6 +101,14 @@ wget -O- --timeout=10 --no-cache \
 'https://raw.githubusercontent.com/MoonLord-LM/MyShell/master/bash/install/v2ray.sh' | bash
 ```
 
+#### 安装 ELK（Elasticsearch 监听端口 19200、19300，Logstash 接口端口 19600，Kibana 面板端口 15601，开启 Https）
+
+```bash
+# export ELK_PASSWORD='<预设密码>'
+wget -O- --timeout=10 --no-cache \
+'https://raw.githubusercontent.com/MoonLord-LM/MyShell/master/bash/install/elk.sh' | bash
+```
+
 #### 安装 Docker
 
 ```bash
@@ -152,6 +160,7 @@ MyShell/
 │   ├── install/
 │   │   ├── cockpit.sh        # Cockpit 安装
 │   │   ├── docker.sh         # Docker 安装
+│   │   ├── elk.sh            # ELK 安装
 │   │   ├── mysql.sh          # MySQL 安装
 │   │   ├── nginx.sh          # Nginx 安装
 │   │   ├── php.sh            # PHP 安装
@@ -164,6 +173,7 @@ MyShell/
 │       ├── portainer.sh      # Portainer CE 安装
 │       └── prometheus.sh     # Prometheus 安装
 ├── resource/
+│   ├── elk/config/           # ELK 配置示例
 │   ├── grafana/dashboard/    # Grafana 仪表盘配置示例
 │   └── nginx/config/         # Nginx 配置示例
 ├── LLM.md                    # 提示信息

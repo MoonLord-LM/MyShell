@@ -242,7 +242,7 @@ generate_ssl_cert 'Elasticsearch' "$elasticsearch_ssl_key" "$elasticsearch_ssl_c
     if_error_then_exit 'elasticsearch ssl cert generate failed, quit now'
 }
 
-update_file "$elasticsearch_conf_file" "$(elasticsearch_config_yml)"
+update_file "$elasticsearch_conf_file" "$(elasticsearch_config_yml)" "$elasticsearch_run_uid_gid" '640'
 {
     if_error_then_exit 'elasticsearch config file write failed, quit now'
 }
@@ -281,7 +281,7 @@ chmod 600 "$logstash_ssl_keystore"
     if_error_then_exit 'logstash ssl keystore chmod failed, quit now'
 }
 
-update_file "$logstash_conf_file" "$(logstash_config_yml)"
+update_file "$logstash_conf_file" "$(logstash_config_yml)" "$logstash_run_uid_gid" '600'
 {
     if_error_then_exit 'logstash config file write failed, quit now'
 }
