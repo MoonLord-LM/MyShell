@@ -65,6 +65,7 @@ function elasticsearch_config_jvm(){
     cat <<EOF
 -Xms${elasticsearch_jvm_xms}
 -Xmx${elasticsearch_jvm_xmx}
+-XX:-AlwaysPreTouch
 EOF
 }
 
@@ -119,6 +120,7 @@ function logstash_config_jvm(){
     local content=$(sed -E \
         -e "s/^[[:space:]]*-Xms.*\$/-Xms${logstash_jvm_xms}/" \
         -e "s/^[[:space:]]*-Xmx.*\$/-Xmx${logstash_jvm_xmx}/" \
+        -e "/^[[:space:]]*-XX:[+-]AlwaysPreTouch\$/d" \
         "$logstash_jvm_options_file")
     if ! printf '%s\n' "$content" | grep -q "^-Xms${logstash_jvm_xms}\$"; then
         content=$(printf '%s\n-Xms%s' "$content" "${logstash_jvm_xms}")
@@ -126,6 +128,7 @@ function logstash_config_jvm(){
     if ! printf '%s\n' "$content" | grep -q "^-Xmx${logstash_jvm_xmx}\$"; then
         content=$(printf '%s\n-Xmx%s' "$content" "${logstash_jvm_xmx}")
     fi
+    content=$(printf '%s\n-XX:-AlwaysPreTouch' "$content")
     echo "$content"
 }
 
