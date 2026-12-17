@@ -482,7 +482,7 @@
         "kind": "Panel",
         "spec": {
           "id": 4,
-          "title": "磁盘读写速度 (MB/s)",
+          "title": "磁盘读写",
           "description": "",
           "links": [],
           "data": {
