@@ -108,6 +108,7 @@ path.logs: /var/log/logstash
 pipeline.workers: 1
 pipeline.batch.size: 10
 queue.type: persisted
+queue.max_bytes: 16m
 api.http.host: "$logstash_api_host"
 api.http.port: $logstash_api_port
 api.auth.type: basic
