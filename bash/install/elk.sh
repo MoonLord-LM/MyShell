@@ -32,7 +32,8 @@ elasticsearch_ssl_cert='/etc/elasticsearch/certs/elasticsearch.crt'
 
 elasticsearch_jvm_options_file='/etc/elasticsearch/jvm.options.d/99-MyShell-custom.options'
 elasticsearch_jvm_xms='128m'
-elasticsearch_jvm_xmx='512m'
+elasticsearch_jvm_xmx='128m'
+elasticsearch_jvm_max_direct_memory_size='64m'
 
 logstash_conf_file='/etc/logstash/logstash.yml'
 logstash_api_host='0.0.0.0'
@@ -43,7 +44,8 @@ logstash_keytool='/usr/share/logstash/jdk/bin/keytool'
 
 logstash_jvm_options_file='/etc/logstash/jvm.options'
 logstash_jvm_xms='128m'
-logstash_jvm_xmx='512m'
+logstash_jvm_xmx='128m'
+logstash_jvm_max_direct_memory_size='64m'
 logstash_jdbc_driver_url='https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar'
 logstash_jdbc_driver_file='/opt/elk/jdbc/mysql-connector-j-26.10.0.jar'
 
@@ -66,6 +68,7 @@ function elasticsearch_config_jvm(){
 -Xms${elasticsearch_jvm_xms}
 -Xmx${elasticsearch_jvm_xmx}
 -XX:-AlwaysPreTouch
+-XX:MaxDirectMemorySize=${elasticsearch_jvm_max_direct_memory_size}
 EOF
 }
 
@@ -103,7 +106,7 @@ function logstash_config_yml(){
 path.data: /var/lib/logstash
 path.logs: /var/log/logstash
 pipeline.workers: 1
-pipeline.batch.size: 50
+pipeline.batch.size: 10
 queue.type: persisted
 api.http.host: "$logstash_api_host"
 api.http.port: $logstash_api_port
@@ -120,6 +123,7 @@ function logstash_config_jvm(){
     local content=$(sed -E \
         -e "s/^[[:space:]]*-Xms.*\$/-Xms${logstash_jvm_xms}/" \
         -e "s/^[[:space:]]*-Xmx.*\$/-Xmx${logstash_jvm_xmx}/" \
+        -e "s/^[[:space:]]*-XX:MaxDirectMemorySize=.*\$/-XX:MaxDirectMemorySize=${logstash_jvm_max_direct_memory_size}/" \
         -e "/^[[:space:]]*-XX:[+-]AlwaysPreTouch\$/d" \
         "$logstash_jvm_options_file")
     if ! printf '%s\n' "$content" | grep -q "^-Xms${logstash_jvm_xms}\$"; then
@@ -127,6 +131,9 @@ function logstash_config_jvm(){
     fi
     if ! printf '%s\n' "$content" | grep -q "^-Xmx${logstash_jvm_xmx}\$"; then
         content=$(printf '%s\n-Xmx%s' "$content" "${logstash_jvm_xmx}")
+    fi
+    if ! printf '%s\n' "$content" | grep -q "^-XX:MaxDirectMemorySize=${logstash_jvm_max_direct_memory_size}\$"; then
+        content=$(printf '%s\n-XX:MaxDirectMemorySize=%s' "$content" "${logstash_jvm_max_direct_memory_size}")
     fi
     content=$(printf '%s\n-XX:-AlwaysPreTouch' "$content")
     echo "$content"
