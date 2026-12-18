@@ -861,15 +861,15 @@ compression-algorithm = lz4'
         return 1
     fi
 
-    log_info 'set_zram_half_memory_lz4 config changed, now reload systemd and restart zram0'
+    log_info 'set_zram_half_memory_lz4 config changed, now reload systemd and start zram0 swap'
     systemctl daemon-reload
     if [ $? -ne 0 ]; then
         log_error 'set_zram_half_memory_lz4 failed, systemctl daemon-reload error'
         return 1
     fi
-    systemctl restart 'zram0.service'
+    systemctl start 'dev-zram0.swap'
     if [ $? -ne 0 ]; then
-        log_error 'set_zram_half_memory_lz4 failed, zram0.service restart error'
+        log_error 'set_zram_half_memory_lz4 failed, dev-zram0.swap start error'
         return 1
     fi
 
