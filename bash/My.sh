@@ -911,7 +911,7 @@ function set_zram_swap_zstd(){
     local zram_conf_file='/etc/systemd/zram-generator.conf'
     local zram_conf_content='[zram0]
 zram-size = ram / 2 / 0.357
-compression-algorithm = lz4'
+compression-algorithm = zstd'
     update_file "$zram_conf_file" "$zram_conf_content"
     if [ $? -ne 0 ]; then
         log_error 'set_zram_swap_zstd failed, zram config write error'
