@@ -71,8 +71,6 @@ function elasticsearch_config_jvm(){
 -Xmx${elasticsearch_jvm_xmx}
 -XX:-AlwaysPreTouch
 -XX:MaxDirectMemorySize=${elasticsearch_jvm_max_direct_memory_size}
--XX:-UseG1GC
--XX:+UseSerialGC
 EOF
 }
 
