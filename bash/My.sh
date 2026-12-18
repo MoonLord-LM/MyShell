@@ -835,7 +835,7 @@ function set_tcp_time_wait_reuse(){
     sysctl 'net.ipv4.tcp_tw_reuse'
     sysctl 'net.ipv4.tcp_timestamps'
 }
-# 启用内存压缩机制，最多使用 33%-66% 的物理内存用于内存压缩，压缩算法为 lz4
+# 启用内存压缩机制，最多使用大约 50% 的物理内存，压缩算法为 lz4
 function set_zram_swap_lz4(){
     check_system_is_ubuntu || check_system_is_debian
     if [ $? -ne 0 ]; then
@@ -852,7 +852,7 @@ function set_zram_swap_lz4(){
 
     local zram_conf_file='/etc/systemd/zram-generator.conf'
     local zram_conf_content='[zram0]
-zram-size = ram * 66 / 100
+zram-size = ram / 2 / 0.455
 compression-algorithm = lz4'
     update_file "$zram_conf_file" "$zram_conf_content"
     if [ $? -ne 0 ]; then
@@ -890,6 +890,64 @@ compression-algorithm = lz4'
     fi
 
     log_info 'set_zram_swap_lz4 ok, show current value'
+    zramctl
+    swapon --show
+}
+# 启用内存压缩机制，最多使用大约 50% 的物理内存，压缩算法为 zstd
+function set_zram_swap_zstd(){
+    check_system_is_ubuntu || check_system_is_debian
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_swap_zstd failed, unknown system'
+        return 1
+    fi
+
+    log_info 'set_zram_swap_zstd begin'
+    install_software 'systemd-zram-generator'
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_swap_zstd failed, systemd-zram-generator install error'
+        return 1
+    fi
+
+    local zram_conf_file='/etc/systemd/zram-generator.conf'
+    local zram_conf_content='[zram0]
+zram-size = ram / 2 / 0.357
+compression-algorithm = lz4'
+    update_file "$zram_conf_file" "$zram_conf_content"
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_swap_zstd failed, zram config write error'
+        return 1
+    fi
+
+    log_info 'set_zram_swap_zstd config changed, now rebuild zram0 with new config'
+    systemctl stop 'dev-zram0.swap' >'/dev/null' 2>&1
+    if [ -d '/sys/block/zram0' ]; then
+        local retry=0
+        while [ "$retry" -lt 60 ] && [ "$(cat '/sys/block/zram0/disksize' 2>'/dev/null')" != '0' ]; do
+            sleep 3
+            retry=$(( retry + 1 ))
+        done
+        if [ "$(cat '/sys/block/zram0/disksize' 2>'/dev/null')" != '0' ]; then
+            swapoff '/dev/zram0' >'/dev/null' 2>&1
+            echo '1' > '/sys/block/zram0/reset'
+            if [ $? -ne 0 ]; then
+                log_error 'set_zram_swap_zstd failed, reset zram0 error'
+                return 1
+            fi
+        fi
+    fi
+
+    systemctl daemon-reload
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_swap_zstd failed, systemctl daemon-reload error'
+        return 1
+    fi
+    systemctl start 'dev-zram0.swap'
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_swap_zstd failed, dev-zram0.swap start error'
+        return 1
+    fi
+
+    log_info 'set_zram_swap_zstd ok, show current value'
     zramctl
     swapon --show
 }
