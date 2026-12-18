@@ -1198,7 +1198,7 @@ function set_memory_swap_to_8GB(){
     log_info 'set_memory_swap_to_8GB end, show current value'
     free -m
 }
-# 设置虚拟内存的使用倾向为 10（优先保留进程堆栈内存，而不是磁盘文件缓存）
+# 设置虚拟内存的使用倾向，优先保留进程堆栈内存，而不是磁盘文件缓存
 function set_memory_swap_prefer_process(){
     log_info 'set_memory_swap_prefer_process begin, show current value'
     sysctl 'vm.swappiness'
@@ -1227,7 +1227,7 @@ function set_memory_swap_prefer_process(){
     log_info 'set_memory_swap_prefer_process ok, show current value'
     sysctl 'vm.swappiness'
 }
-# 设置虚拟内存的使用倾向为 100（不偏向，进程堆栈内存和磁盘文件缓存权重相等）
+# 关闭虚拟内存的使用倾向，对于保留进程堆栈内存和磁盘文件缓存的权重相等
 function set_memory_swap_no_prefer(){
     log_info 'set_memory_swap_no_prefer begin, show current value'
     sysctl 'vm.swappiness'
