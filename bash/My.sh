@@ -835,6 +835,87 @@ function set_tcp_time_wait_reuse(){
     sysctl 'net.ipv4.tcp_tw_reuse'
     sysctl 'net.ipv4.tcp_timestamps'
 }
+# 启用 zram 内存压缩机制，将一半物理内存用作压缩交换空间，压缩算法为 lz4
+function set_zram_half_memory_lz4(){
+    check_system_is_ubuntu || check_system_is_debian
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_half_memory_lz4 failed, unknown system'
+        return 1
+    fi
+
+    log_info 'set_zram_half_memory_lz4 begin'
+    install_software 'systemd-zram-generator'
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_half_memory_lz4 failed, systemd-zram-generator install error'
+        return 1
+    fi
+
+    local zram_conf_file='/etc/systemd/zram-generator.conf'
+    # ram / 2 表示取一半物理内存，lz4 压缩对 CPU 占用低
+    local zram_conf_content='[zram0]
+zram-size = ram / 2
+compression-algorithm = lz4'
+    update_file "$zram_conf_file" "$zram_conf_content"
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_half_memory_lz4 failed, zram config write error'
+        return 1
+    fi
+
+    log_info 'set_zram_half_memory_lz4 config changed, now reload systemd and restart zram0'
+    systemctl daemon-reload
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_half_memory_lz4 failed, systemctl daemon-reload error'
+        return 1
+    fi
+    systemctl restart 'zram0.service'
+    if [ $? -ne 0 ]; then
+        log_error 'set_zram_half_memory_lz4 failed, zram0.service restart error'
+        return 1
+    fi
+
+    log_info 'set_zram_half_memory_lz4 ok, show current value'
+    zramctl
+    swapon --show
+}
+# 展示 zram 内存压缩机制的使用情况（物理内存、压缩区占用、压缩字节、实际字节、压缩率）
+function show_zram_usage(){
+    local mem_total_kb=$(awk '/^MemTotal:/{print $2}' '/proc/meminfo')
+    if [ "$mem_total_kb" == '' ]; then
+        log_error 'show_zram_usage failed, read MemTotal error'
+        return 1
+    fi
+
+    local zram_dir='/sys/block/zram0'
+    if [ ! -d "$zram_dir" ]; then
+        log_error 'show_zram_usage failed, zram0 is not enabled'
+        return 1
+    fi
+
+    local disksize=$(cat "$zram_dir/disksize" 2>'/dev/null')
+    local mem_used_total=$(cat "$zram_dir/mem_used_total" 2>'/dev/null')
+    local compr_data_size=$(cat "$zram_dir/compr_data_size" 2>'/dev/null')
+    local orig_data_size=$(cat "$zram_dir/orig_data_size" 2>'/dev/null')
+    local comp_algorithm=$(cat "$zram_dir/comp_algorithm" 2>'/dev/null')
+
+    awk \
+        -v mem_total_kb="$mem_total_kb" \
+        -v disksize="$disksize" \
+        -v mem_used_total="$mem_used_total" \
+        -v compr_data_size="$compr_data_size" \
+        -v orig_data_size="$orig_data_size" \
+        -v comp_algorithm="$comp_algorithm" \
+        'BEGIN{
+            printf "physical memory:      %8.1f MB\n", mem_total_kb/1024
+            printf "zram disk size:       %8.1f MB  (%s)\n", disksize/1048576, comp_algorithm
+            printf "zram memory used:     %8.1f MB\n", mem_used_total/1048576
+            printf "compressed bytes:     %8.1f MB\n", compr_data_size/1048576
+            printf "original bytes:       %8.1f MB\n", orig_data_size/1048576
+            if (compr_data_size > 0 && orig_data_size > 0)
+                printf "compression ratio:    %8.2f : 1  (saved %.1f%%)\n", orig_data_size/compr_data_size, (1 - compr_data_size/orig_data_size)*100
+            else
+                printf "compression ratio:    N/A (no compressed data)\n"
+        }'
+}
 # 尝试设置 /swapfile 文件为虚拟内存，以保证物理内存和虚拟内存的总量在 4GB 以上
 function set_memory_swap_to_4GB(){
     local mem_size=$(free -m | awk '/^Mem:/{print $2}')
