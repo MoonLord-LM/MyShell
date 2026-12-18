@@ -892,9 +892,10 @@ function show_zram_usage(){
     fi
 
     local disksize=$(cat "$zram_dir/disksize" 2>'/dev/null')
-    local mem_used_total=$(cat "$zram_dir/mem_used_total" 2>'/dev/null')
-    local compr_data_size=$(cat "$zram_dir/compr_data_size" 2>'/dev/null')
-    local orig_data_size=$(cat "$zram_dir/orig_data_size" 2>'/dev/null')
+    local mm_stat=$(cat "$zram_dir/mm_stat" 2>'/dev/null')
+    local orig_data_size=$(echo "$mm_stat" | awk '{print $1}')
+    local compr_data_size=$(echo "$mm_stat" | awk '{print $2}')
+    local mem_used_total=$(echo "$mm_stat" | awk '{print $3}')
     local comp_algorithm=$(cat "$zram_dir/comp_algorithm" 2>'/dev/null')
 
     awk \
