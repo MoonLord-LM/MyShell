@@ -92,6 +92,7 @@ xpack.security.transport.ssl.key: ${elasticsearch_ssl_key}
 xpack.security.transport.ssl.certificate: ${elasticsearch_ssl_cert}
 xpack.security.transport.ssl.verification_mode: none
 xpack.ml.enabled: false
+xpack.watcher.enabled: false
 ingest.geoip.downloader.enabled: false
 EOF
 }
