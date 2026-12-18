@@ -930,7 +930,7 @@ function show_zram_usage(){
             printf "zram used bytes: %.1f MB\n", mem_used_total/1048576
             printf "zram compression algorithm: %s\n", comp_algorithm
             if (compr_data_size > 0 && orig_data_size > 0)
-                printf "zram compression ratio: %.1f%%\n", (1 - compr_data_size/orig_data_size)*100
+                printf "zram compression ratio: %.1f%%\n", (compr_data_size/orig_data_size)*100
             else
                 printf "zram compression ratio: N/A\n"
         }'
