@@ -861,7 +861,24 @@ compression-algorithm = lz4'
         return 1
     fi
 
-    log_info 'set_zram_half_memory_lz4 config changed, now reload systemd and start zram0 swap'
+    log_info 'set_zram_half_memory_lz4 config changed, now rebuild zram0 with new config'
+    systemctl stop 'dev-zram0.swap' >'/dev/null' 2>&1
+    if [ -d '/sys/block/zram0' ]; then
+        local retry=0
+        while [ "$retry" -lt 60 ] && [ "$(cat '/sys/block/zram0/disksize' 2>'/dev/null')" != '0' ]; do
+            sleep 3
+            retry=$(( retry + 1 ))
+        done
+        if [ "$(cat '/sys/block/zram0/disksize' 2>'/dev/null')" != '0' ]; then
+            swapoff '/dev/zram0' >'/dev/null' 2>&1
+            echo '1' > '/sys/block/zram0/reset'
+            if [ $? -ne 0 ]; then
+                log_error 'set_zram_half_memory_lz4 failed, reset zram0 error'
+                return 1
+            fi
+        fi
+    fi
+
     systemctl daemon-reload
     if [ $? -ne 0 ]; then
         log_error 'set_zram_half_memory_lz4 failed, systemctl daemon-reload error'
