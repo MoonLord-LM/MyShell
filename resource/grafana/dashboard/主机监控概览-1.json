@@ -5,17 +5,18 @@
     "name": "host-overview",
     "namespace": "default",
     "uid": "58505aa1-57f7-4a64-b4c0-1907763b7d14",
-    "resourceVersion": "1797436091360016",
-    "generation": 28,
+    "resourceVersion": "1797586478142017",
+    "generation": 32,
     "creationTimestamp": "2026-09-27T03:21:11Z",
     "labels": {
       "grafana.app/deprecatedInternalID": "867653409607680"
     },
     "annotations": {
       "grafana.app/createdBy": "user:ffzerh7xi054wf",
+      "grafana.app/folder": "",
       "grafana.app/saved-from-ui": "Grafana v13.2.3 (90ffed056f)",
       "grafana.app/updatedBy": "user:ffzerh7xi054wf",
-      "grafana.app/updatedTimestamp": "2026-12-16T15:48:11Z"
+      "grafana.app/updatedTimestamp": "2026-12-18T09:34:37Z"
     }
   },
   "spec": {
@@ -482,7 +483,7 @@
         "kind": "Panel",
         "spec": {
           "id": 4,
-          "title": "磁盘读写",
+          "title": "磁盘读写 (MB/s)",
           "description": "",
           "links": [],
           "data": {

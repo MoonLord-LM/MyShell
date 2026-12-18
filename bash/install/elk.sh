@@ -32,7 +32,7 @@ elasticsearch_ssl_cert='/etc/elasticsearch/certs/elasticsearch.crt'
 
 elasticsearch_jvm_options_file='/etc/elasticsearch/jvm.options.d/99-MyShell-custom.options'
 elasticsearch_jvm_xms='128m'
-elasticsearch_jvm_xmx='128m'
+elasticsearch_jvm_xmx='256m'
 elasticsearch_jvm_max_direct_memory_size='64m'
 
 logstash_conf_file='/etc/logstash/logstash.yml'
@@ -44,7 +44,7 @@ logstash_keytool='/usr/share/logstash/jdk/bin/keytool'
 
 logstash_jvm_options_file='/etc/logstash/jvm.options'
 logstash_jvm_xms='128m'
-logstash_jvm_xmx='128m'
+logstash_jvm_xmx='256m'
 logstash_jvm_max_direct_memory_size='64m'
 logstash_jdbc_driver_url='https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar'
 logstash_jdbc_driver_file='/opt/elk/jdbc/mysql-connector-j-26.10.0.jar'
