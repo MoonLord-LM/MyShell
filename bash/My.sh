@@ -986,10 +986,13 @@ function show_zram_usage(){
             printf "compressed memory bytes: %.1f MB\n", compr_data_size/1048576
             printf "zram used bytes: %.1f MB\n", mem_used_total/1048576
             printf "zram compression algorithm: %s\n", comp_algorithm
-            if (compr_data_size > 0 && orig_data_size > 0)
-                printf "zram compression ratio: %.1f%%\n", (compr_data_size/orig_data_size)*100
-            else
-                printf "zram compression ratio: N/A\n"
+            if (orig_data_size > 0) {
+                printf "zram algorithm compression ratio: %.1f%%\n", (compr_data_size/orig_data_size)*100
+                printf "zram actual compression ratio: %.1f%%\n", (mem_used_total/orig_data_size)*100
+            } else {
+                printf "zram algorithm compression ratio: N/A\n"
+                printf "zram actual compression ratio: N/A\n"
+            }
         }'
 }
 # 尝试设置 /swapfile 文件为虚拟内存，以保证物理内存和虚拟内存的总量在 4GB 以上
