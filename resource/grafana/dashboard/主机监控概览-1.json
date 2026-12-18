@@ -115,7 +115,8 @@
                   ],
                   "displayMode": "table",
                   "placement": "right",
-                  "showLegend": true
+                  "showLegend": true,
+                  "width": 320
                 },
                 "tooltip": {
                   "hideZeros": false,
@@ -260,7 +261,8 @@
                   ],
                   "displayMode": "table",
                   "placement": "right",
-                  "showLegend": true
+                  "showLegend": true,
+                  "width": 320
                 },
                 "tooltip": {
                   "hideZeros": false,
@@ -405,7 +407,8 @@
                   ],
                   "displayMode": "table",
                   "placement": "right",
-                  "showLegend": true
+                  "showLegend": true,
+                  "width": 320
                 },
                 "tooltip": {
                   "hideZeros": false,
@@ -550,7 +553,8 @@
                   ],
                   "displayMode": "table",
                   "placement": "right",
-                  "showLegend": true
+                  "showLegend": true,
+                  "width": 320
                 },
                 "tooltip": {
                   "hideZeros": false,
@@ -695,7 +699,8 @@
                   ],
                   "displayMode": "table",
                   "placement": "right",
-                  "showLegend": true
+                  "showLegend": true,
+                  "width": 320
                 },
                 "tooltip": {
                   "hideZeros": false,

@@ -923,15 +923,16 @@ function show_zram_usage(){
         -v orig_data_size="$orig_data_size" \
         -v comp_algorithm="$comp_algorithm" \
         'BEGIN{
-            printf "physical memory:      %8.1f MB\n", mem_total_kb/1024
-            printf "zram disk size:       %8.1f MB  (%s)\n", disksize/1048576, comp_algorithm
-            printf "zram memory used:     %8.1f MB\n", mem_used_total/1048576
-            printf "compressed bytes:     %8.1f MB\n", compr_data_size/1048576
-            printf "original bytes:       %8.1f MB\n", orig_data_size/1048576
+            printf "physical memory: %.1f MB\n", mem_total_kb/1024
+            printf "zram disk size: %.1f MB\n", disksize/1048576
+            printf "original memory bytes: %.1f MB\n", orig_data_size/1048576
+            printf "compressed memory bytes: %.1f MB\n", compr_data_size/1048576
+            printf "zram used bytes: %.1f MB\n", mem_used_total/1048576
+            printf "zram compression algorithm: %s\n", comp_algorithm
             if (compr_data_size > 0 && orig_data_size > 0)
-                printf "compression ratio:    %8.2f : 1  (saved %.1f%%)\n", orig_data_size/compr_data_size, (1 - compr_data_size/orig_data_size)*100
+                printf "zram compression ratio: %.1f%%\n", (1 - compr_data_size/orig_data_size)*100
             else
-                printf "compression ratio:    N/A (no compressed data)\n"
+                printf "zram compression ratio: N/A\n"
         }'
 }
 # 尝试设置 /swapfile 文件为虚拟内存，以保证物理内存和虚拟内存的总量在 4GB 以上
