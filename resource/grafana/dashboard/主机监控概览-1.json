@@ -67,7 +67,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m])) * 100)",
+                        "expr": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[1m])) * 100)",
                         "legendFormat": "CC-5TH-BDAY-VPS1",
                         "range": true
                       }
@@ -88,7 +88,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[2m])) * 100)",
+                        "expr": "100 - (avg by(instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[1m])) * 100)",
                         "legendFormat": "CC-5TH-BDAY-VPS2",
                         "range": true
                       }
@@ -502,7 +502,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by(instance) (rate(node_disk_read_bytes_total{device=~\"^vda$|^sda$|^nvme[0-9]n[0-9]$\"}[2m])) + sum by(instance) (rate(node_disk_written_bytes_total{device=~\"^vda$|^sda$|^nvme[0-9]n[0-9]$\"}[2m]))",
+                        "expr": "sum by(instance) (rate(node_disk_read_bytes_total{device=~\"^vda$|^sda$|^nvme[0-9]n[0-9]$\"}[1m])) + sum by(instance) (rate(node_disk_written_bytes_total{device=~\"^vda$|^sda$|^nvme[0-9]n[0-9]$\"}[1m]))",
                         "legendFormat": "CC-5TH-BDAY-VPS1",
                         "range": true
                       }
@@ -523,7 +523,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by(instance) (rate(node_disk_read_bytes_total{device=~\"^vda$|^sda$|^nvme[0-9]n[0-9]$\"}[2m])) + sum by(instance) (rate(node_disk_written_bytes_total{device=~\"^vda$|^sda$|^nvme[0-9]n[0-9]$\"}[2m]))",
+                        "expr": "sum by(instance) (rate(node_disk_read_bytes_total{device=~\"^vda$|^sda$|^nvme[0-9]n[0-9]$\"}[1m])) + sum by(instance) (rate(node_disk_written_bytes_total{device=~\"^vda$|^sda$|^nvme[0-9]n[0-9]$\"}[1m]))",
                         "legendFormat": "CC-5TH-BDAY-VPS2",
                         "range": true
                       }
@@ -647,7 +647,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by(instance) (rate(node_network_receive_bytes_total{device!~\"^lo|^docker|^veth\"}[2m])) + sum by(instance) (rate(node_network_transmit_bytes_total{device!~\"^lo|^docker|^veth\"}[2m]))",
+                        "expr": "sum by(instance) (rate(node_network_receive_bytes_total{device!~\"^lo|^docker|^veth\"}[1m])) + sum by(instance) (rate(node_network_transmit_bytes_total{device!~\"^lo|^docker|^veth\"}[1m]))",
                         "legendFormat": "CC-5TH-BDAY-VPS1",
                         "range": true
                       }
@@ -668,7 +668,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by(instance) (rate(node_network_receive_bytes_total{device!~\"^lo|^docker|^veth\"}[2m])) + sum by(instance) (rate(node_network_transmit_bytes_total{device!~\"^lo|^docker|^veth\"}[2m]))",
+                        "expr": "sum by(instance) (rate(node_network_receive_bytes_total{device!~\"^lo|^docker|^veth\"}[1m])) + sum by(instance) (rate(node_network_transmit_bytes_total{device!~\"^lo|^docker|^veth\"}[1m]))",
                         "legendFormat": "CC-5TH-BDAY-VPS2",
                         "range": true
                       }
