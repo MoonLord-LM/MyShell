@@ -835,33 +835,32 @@ function set_tcp_time_wait_reuse(){
     sysctl 'net.ipv4.tcp_tw_reuse'
     sysctl 'net.ipv4.tcp_timestamps'
 }
-# 启用内存压缩机制，将一半物理内存用作压缩交换空间，压缩算法为 lz4
-function set_zram_half_memory_lz4(){
+# 启用内存压缩机制，最多使用 33%-66% 的物理内存用于内存压缩，压缩算法为 lz4
+function set_zram_swap_lz4(){
     check_system_is_ubuntu || check_system_is_debian
     if [ $? -ne 0 ]; then
-        log_error 'set_zram_half_memory_lz4 failed, unknown system'
+        log_error 'set_zram_swap_lz4 failed, unknown system'
         return 1
     fi
 
-    log_info 'set_zram_half_memory_lz4 begin'
+    log_info 'set_zram_swap_lz4 begin'
     install_software 'systemd-zram-generator'
     if [ $? -ne 0 ]; then
-        log_error 'set_zram_half_memory_lz4 failed, systemd-zram-generator install error'
+        log_error 'set_zram_swap_lz4 failed, systemd-zram-generator install error'
         return 1
     fi
 
     local zram_conf_file='/etc/systemd/zram-generator.conf'
-    # ram / 2 表示取一半物理内存，lz4 压缩对 CPU 占用低
     local zram_conf_content='[zram0]
-zram-size = ram / 2
+zram-size = ram * 66 / 100
 compression-algorithm = lz4'
     update_file "$zram_conf_file" "$zram_conf_content"
     if [ $? -ne 0 ]; then
-        log_error 'set_zram_half_memory_lz4 failed, zram config write error'
+        log_error 'set_zram_swap_lz4 failed, zram config write error'
         return 1
     fi
 
-    log_info 'set_zram_half_memory_lz4 config changed, now rebuild zram0 with new config'
+    log_info 'set_zram_swap_lz4 config changed, now rebuild zram0 with new config'
     systemctl stop 'dev-zram0.swap' >'/dev/null' 2>&1
     if [ -d '/sys/block/zram0' ]; then
         local retry=0
@@ -873,7 +872,7 @@ compression-algorithm = lz4'
             swapoff '/dev/zram0' >'/dev/null' 2>&1
             echo '1' > '/sys/block/zram0/reset'
             if [ $? -ne 0 ]; then
-                log_error 'set_zram_half_memory_lz4 failed, reset zram0 error'
+                log_error 'set_zram_swap_lz4 failed, reset zram0 error'
                 return 1
             fi
         fi
@@ -881,16 +880,16 @@ compression-algorithm = lz4'
 
     systemctl daemon-reload
     if [ $? -ne 0 ]; then
-        log_error 'set_zram_half_memory_lz4 failed, systemctl daemon-reload error'
+        log_error 'set_zram_swap_lz4 failed, systemctl daemon-reload error'
         return 1
     fi
     systemctl start 'dev-zram0.swap'
     if [ $? -ne 0 ]; then
-        log_error 'set_zram_half_memory_lz4 failed, dev-zram0.swap start error'
+        log_error 'set_zram_swap_lz4 failed, dev-zram0.swap start error'
         return 1
     fi
 
-    log_info 'set_zram_half_memory_lz4 ok, show current value'
+    log_info 'set_zram_swap_lz4 ok, show current value'
     zramctl
     swapon --show
 }
