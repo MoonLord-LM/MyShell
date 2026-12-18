@@ -835,7 +835,7 @@ function set_tcp_time_wait_reuse(){
     sysctl 'net.ipv4.tcp_tw_reuse'
     sysctl 'net.ipv4.tcp_timestamps'
 }
-# 启用 zram 内存压缩机制，将一半物理内存用作压缩交换空间，压缩算法为 lz4
+# 启用内存压缩机制，将一半物理内存用作压缩交换空间，压缩算法为 lz4
 function set_zram_half_memory_lz4(){
     check_system_is_ubuntu || check_system_is_debian
     if [ $? -ne 0 ]; then
@@ -877,7 +877,7 @@ compression-algorithm = lz4'
     zramctl
     swapon --show
 }
-# 展示 zram 内存压缩机制的使用情况（物理内存、压缩区占用、压缩字节、实际字节、压缩率）
+# 展示内存压缩机制的使用情况（物理内存、压缩区占用、压缩字节、实际字节、压缩率）
 function show_zram_usage(){
     local mem_total_kb=$(awk '/^MemTotal:/{print $2}' '/proc/meminfo')
     if [ "$mem_total_kb" == '' ]; then
