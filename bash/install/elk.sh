@@ -71,6 +71,8 @@ function elasticsearch_config_jvm(){
 -Xmx${elasticsearch_jvm_xmx}
 -XX:-AlwaysPreTouch
 -XX:MaxDirectMemorySize=${elasticsearch_jvm_max_direct_memory_size}
+-XX:-UseG1GC
+-XX:+UseSerialGC
 EOF
 }
 
@@ -130,6 +132,7 @@ function logstash_config_jvm(){
         -e "s/^[[:space:]]*-Xmx.*\$/-Xmx${logstash_jvm_xmx}/" \
         -e "s/^[[:space:]]*-XX:MaxDirectMemorySize=.*\$/-XX:MaxDirectMemorySize=${logstash_jvm_max_direct_memory_size}/" \
         -e "/^[[:space:]]*-XX:[+-]AlwaysPreTouch\$/d" \
+        -e "/^[[:space:]]*-XX:[+-]Use[A-Za-z0-9]*GC\$/d" \
         "$logstash_jvm_options_file")
     if ! printf '%s\n' "$content" | grep -q "^-Xms${logstash_jvm_xms}\$"; then
         content=$(printf '%s\n-Xms%s' "$content" "${logstash_jvm_xms}")
@@ -141,6 +144,7 @@ function logstash_config_jvm(){
         content=$(printf '%s\n-XX:MaxDirectMemorySize=%s' "$content" "${logstash_jvm_max_direct_memory_size}")
     fi
     content=$(printf '%s\n-XX:-AlwaysPreTouch' "$content")
+    content=$(printf '%s\n-XX:+UseSerialGC' "$content")
     echo "$content"
 }
 
