@@ -1070,6 +1070,35 @@ function set_memory_swap_prefer_process(){
     log_info 'set_memory_swap_prefer_process ok, show current value'
     sysctl 'vm.swappiness'
 }
+# 关闭虚拟内存的预读，设置 vm.page-cluster 为 0
+function disable_swap_prefetch(){
+    log_info 'disable_swap_prefetch begin, show current value'
+    sysctl 'vm.page-cluster'
+
+    local sysctl_conf_file='/etc/sysctl.d/99-MyShell-custom.conf'
+    mkdir -p "$(dirname "$sysctl_conf_file")"
+    backup_file "$sysctl_conf_file"
+    if [ $? -ne 0 ]; then
+        log_error "disable_swap_prefetch failed, backup_file \"$sysctl_conf_file\" error"
+        return 1
+    fi
+
+    if [ -f "$sysctl_conf_file" ]; then
+        sed -i '/vm.page-cluster/d' "$sysctl_conf_file"
+    fi
+
+    echo 'vm.page-cluster = 0' >> "$sysctl_conf_file"
+
+    log_info 'disable_swap_prefetch changed config, now reload'
+    sysctl --system
+    if [ $? -ne 0 ]; then
+        log_error 'disable_swap_prefetch failed, sysctl --system error'
+        return 1
+    fi
+
+    log_info 'disable_swap_prefetch ok, show current value'
+    sysctl 'vm.page-cluster'
+}
 # 卸载内核崩溃转储工具，释放预留内存，需重启生效
 function disable_kdump_memory(){
     check_system_is_ubuntu || check_system_is_debian

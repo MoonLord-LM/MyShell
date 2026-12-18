@@ -31,6 +31,7 @@ source <( wget -O- --timeout=10 --no-cache \
 | 设置 | `set_memory_swap_to_4GB`         | 设置虚拟内存，保证物理内存 + 虚拟内存总量在 4GB 以上 |
 | 设置 | `set_memory_swap_to_8GB`         | 设置虚拟内存，保证物理内存 + 虚拟内存总量在 8GB 以上 |
 | 设置 | `set_memory_swap_prefer_process` | 设置虚拟内存的使用倾向，优先保留进程内存，而不是磁盘文件缓存 |
+| 设置 | `disable_swap_prefetch`          | 关闭虚拟内存的预读，设置 vm.page-cluster 为 0 |
 | 设置 | `disable_kdump_memory`           | 卸载内核崩溃转储工具，释放预留内存，需重启生效 |
 | 设置 | `update_software`                | 更新软件 |
 | 设置 | `update_software_aggressive`     | 更新软件，更激进 |
