@@ -36,6 +36,8 @@ elasticsearch_jvm_xmx='256m'
 elasticsearch_jvm_max_direct_memory_size='64m'
 
 logstash_conf_file='/etc/logstash/logstash.yml'
+logstash_pipeline_batch_size='10'
+logstash_queue_max_bytes='16m'
 logstash_api_host='0.0.0.0'
 logstash_api_port=19600
 logstash_api_username='logstash'
@@ -106,9 +108,10 @@ function logstash_config_yml(){
 path.data: /var/lib/logstash
 path.logs: /var/log/logstash
 pipeline.workers: 1
-pipeline.batch.size: 10
+pipeline.batch.size: $logstash_pipeline_batch_size
 queue.type: persisted
-queue.max_bytes: 16m
+queue.max_bytes: $logstash_queue_max_bytes
+queue.page_capacity: $logstash_queue_max_bytes
 api.http.host: "$logstash_api_host"
 api.http.port: $logstash_api_port
 api.auth.type: basic
