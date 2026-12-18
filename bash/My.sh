@@ -1198,7 +1198,7 @@ function set_memory_swap_to_8GB(){
     log_info 'set_memory_swap_to_8GB end, show current value'
     free -m
 }
-# 设置虚拟内存的使用倾向为 10（优先保留进程内存，而不是磁盘文件缓存）
+# 设置虚拟内存的使用倾向为 10（优先保留进程堆栈内存，而不是磁盘文件缓存）
 function set_memory_swap_prefer_process(){
     log_info 'set_memory_swap_prefer_process begin, show current value'
     sysctl 'vm.swappiness'
@@ -1225,6 +1225,35 @@ function set_memory_swap_prefer_process(){
     fi
 
     log_info 'set_memory_swap_prefer_process ok, show current value'
+    sysctl 'vm.swappiness'
+}
+# 设置虚拟内存的使用倾向为 100（不偏向，进程堆栈内存和磁盘文件缓存权重相等）
+function set_memory_swap_no_prefer(){
+    log_info 'set_memory_swap_no_prefer begin, show current value'
+    sysctl 'vm.swappiness'
+
+    local sysctl_conf_file='/etc/sysctl.d/99-MyShell-custom.conf'
+    mkdir -p "$(dirname "$sysctl_conf_file")"
+    backup_file "$sysctl_conf_file"
+    if [ $? -ne 0 ]; then
+        log_error "set_memory_swap_no_prefer failed, backup_file \"$sysctl_conf_file\" error"
+        return 1
+    fi
+
+    if [ -f "$sysctl_conf_file" ]; then
+        sed -i '/vm.swappiness/d' "$sysctl_conf_file"
+    fi
+
+    echo 'vm.swappiness = 100' >> "$sysctl_conf_file"
+
+    log_info 'set_memory_swap_no_prefer changed config, now reload'
+    sysctl --system
+    if [ $? -ne 0 ]; then
+        log_error 'set_memory_swap_no_prefer failed, sysctl --system error'
+        return 1
+    fi
+
+    log_info 'set_memory_swap_no_prefer ok, show current value'
     sysctl 'vm.swappiness'
 }
 # 关闭虚拟内存的预读，设置 vm.page-cluster 为 0
