@@ -971,6 +971,8 @@ function show_zram_usage(){
     local compr_data_size=$(echo "$mm_stat" | awk '{print $2}')
     local mem_used_total=$(echo "$mm_stat" | awk '{print $3}')
     local comp_algorithm=$(cat "$zram_dir/comp_algorithm" 2>'/dev/null')
+    local zram_swap_size_kb=$(awk '$1 ~ /zram/{print $3}' '/proc/swaps')
+    local zram_swap_used_kb=$(awk '$1 ~ /zram/{print $4}' '/proc/swaps')
 
     awk \
         -v mem_total_kb="$mem_total_kb" \
@@ -979,9 +981,22 @@ function show_zram_usage(){
         -v compr_data_size="$compr_data_size" \
         -v orig_data_size="$orig_data_size" \
         -v comp_algorithm="$comp_algorithm" \
+        -v zram_swap_size_kb="$zram_swap_size_kb" \
+        -v zram_swap_used_kb="$zram_swap_used_kb" \
         'BEGIN{
             printf "physical memory: %.1f MB\n", mem_total_kb/1024
             printf "zram disk size: %.1f MB\n", disksize/1048576
+            if (zram_swap_size_kb == "" || zram_swap_used_kb == "") {
+                printf "zram swap size: N/A\n"
+                printf "zram swap used: N/A\n"
+                printf "zram swap usage rate: N/A\n"
+            } else {
+                if (zram_swap_size_kb > 0 && zram_swap_size_kb*1024 != disksize) {
+                    printf "zram swap size: %.1f MB\n", zram_swap_size_kb/1024
+                }
+                printf "zram swap used: %.1f MB\n", zram_swap_used_kb/1024
+                printf "zram swap usage rate: %.1f%%\n", (zram_swap_size_kb > 0) ? (zram_swap_used_kb/zram_swap_size_kb)*100 : 0
+            }
             printf "original memory bytes: %.1f MB\n", orig_data_size/1048576
             printf "compressed memory bytes: %.1f MB\n", compr_data_size/1048576
             printf "zram used bytes: %.1f MB\n", mem_used_total/1048576
