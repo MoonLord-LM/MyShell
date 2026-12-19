@@ -985,9 +985,9 @@ function show_zram_usage(){
     awk \
         -v mem_total_kb="$mem_total_kb" \
         -v disksize="$disksize" \
-        -v mem_used_total="$mem_used_total" \
-        -v compr_data_size="$compr_data_size" \
         -v orig_data_size="$orig_data_size" \
+        -v compr_data_size="$compr_data_size" \
+        -v mem_used_total="$mem_used_total" \
         -v comp_algorithm="$comp_algorithm" \
         -v zram_swap_size_kb="$zram_swap_size_kb" \
         -v zram_swap_used_kb="$zram_swap_used_kb" \
