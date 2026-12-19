@@ -983,8 +983,9 @@ function show_zram_usage(){
         -v comp_algorithm="$comp_algorithm" \
         -v zram_swap_size_kb="$zram_swap_size_kb" \
         -v zram_swap_used_kb="$zram_swap_used_kb" \
-        'function print_mb(label, value, divisor){
+        'function print_mb(label, value, divisor, total){
             if (value == "") printf "%s: N/A\n", label
+            else if (total != "" && total <= 0) printf "%s: N/A\n", label
             else printf "%s: %.1f MB\n", label, value/divisor
          }
          function print_percent(label, part, total){
@@ -993,13 +994,13 @@ function show_zram_usage(){
          }
          BEGIN{
             printf "physical memory: %.1f MB\n", mem_total_kb/1024
-            print_mb("zram disk size", disksize, 1048576)
-            print_mb("zram swap size", zram_swap_size_kb, 1024)
-            print_mb("zram swap used", zram_swap_used_kb, 1024)
+            print_mb("zram disk size", disksize, 1048576, disksize)
+            print_mb("zram swap size", zram_swap_size_kb, 1024, zram_swap_size_kb)
+            print_mb("zram swap used", zram_swap_used_kb, 1024, zram_swap_size_kb)
             print_percent("zram swap usage rate", zram_swap_used_kb, zram_swap_size_kb)
-            print_mb("original memory bytes", orig_data_size, 1048576)
-            print_mb("compressed memory bytes", compr_data_size, 1048576)
-            print_mb("zram used bytes", mem_used_total, 1048576)
+            print_mb("original memory bytes", orig_data_size, 1048576, disksize)
+            print_mb("compressed memory bytes", compr_data_size, 1048576, disksize)
+            print_mb("zram used bytes", mem_used_total, 1048576, disksize)
             printf "zram compression algorithm: %s\n", (comp_algorithm == "" ? "N/A" : comp_algorithm)
             print_percent("zram algorithm compression ratio", compr_data_size, orig_data_size)
             print_percent("zram actual compression ratio", mem_used_total, orig_data_size)
