@@ -974,6 +974,14 @@ function show_zram_usage(){
     local zram_swap_size_kb=$(awk '$1 ~ /zram/{print $3}' '/proc/swaps')
     local zram_swap_used_kb=$(awk '$1 ~ /zram/{print $4}' '/proc/swaps')
 
+    [ -z "$disksize" ] && disksize='N/A'
+    [ -z "$orig_data_size" ] && orig_data_size='N/A'
+    [ -z "$compr_data_size" ] && compr_data_size='N/A'
+    [ -z "$mem_used_total" ] && mem_used_total='N/A'
+    [ -z "$comp_algorithm" ] && comp_algorithm='N/A'
+    [ -z "$zram_swap_size_kb" ] && zram_swap_size_kb='N/A'
+    [ -z "$zram_swap_used_kb" ] && zram_swap_used_kb='N/A'
+
     awk \
         -v mem_total_kb="$mem_total_kb" \
         -v disksize="$disksize" \
@@ -983,32 +991,27 @@ function show_zram_usage(){
         -v comp_algorithm="$comp_algorithm" \
         -v zram_swap_size_kb="$zram_swap_size_kb" \
         -v zram_swap_used_kb="$zram_swap_used_kb" \
-        'BEGIN{
+        'function print_mb(label, value, divisor){
+            if (value == "N/A") printf "%s: N/A\n", label
+            else printf "%s: %.1f MB\n", label, value/divisor
+         }
+         function print_percent(label, part, total){
+            if (part == "N/A" || total == "N/A" || total <= 0) printf "%s: N/A\n", label
+            else printf "%s: %.1f%%\n", label, part/total*100
+         }
+         BEGIN{
             printf "physical memory: %.1f MB\n", mem_total_kb/1024
-            printf "zram disk size: %.1f MB\n", disksize/1048576
-            if (zram_swap_size_kb == "" || zram_swap_used_kb == "") {
-                printf "zram swap size: N/A\n"
-                printf "zram swap used: N/A\n"
-                printf "zram swap usage rate: N/A\n"
-            } else {
-                if (zram_swap_size_kb > 0 && zram_swap_size_kb*1024 != disksize) {
-                    printf "zram swap size: %.1f MB\n", zram_swap_size_kb/1024
-                }
-                printf "zram swap used: %.1f MB\n", zram_swap_used_kb/1024
-                printf "zram swap usage rate: %.1f%%\n", (zram_swap_size_kb > 0) ? (zram_swap_used_kb/zram_swap_size_kb)*100 : 0
-            }
-            printf "original memory bytes: %.1f MB\n", orig_data_size/1048576
-            printf "compressed memory bytes: %.1f MB\n", compr_data_size/1048576
-            printf "zram used bytes: %.1f MB\n", mem_used_total/1048576
+            print_mb("zram disk size", disksize, 1048576)
+            print_mb("zram swap size", zram_swap_size_kb, 1024)
+            print_mb("zram swap used", zram_swap_used_kb, 1024)
+            print_percent("zram swap usage rate", zram_swap_used_kb, zram_swap_size_kb)
+            print_mb("original memory bytes", orig_data_size, 1048576)
+            print_mb("compressed memory bytes", compr_data_size, 1048576)
+            print_mb("zram used bytes", mem_used_total, 1048576)
             printf "zram compression algorithm: %s\n", comp_algorithm
-            if (orig_data_size > 0) {
-                printf "zram algorithm compression ratio: %.1f%%\n", (compr_data_size/orig_data_size)*100
-                printf "zram actual compression ratio: %.1f%%\n", (mem_used_total/orig_data_size)*100
-            } else {
-                printf "zram algorithm compression ratio: N/A\n"
-                printf "zram actual compression ratio: N/A\n"
-            }
-        }'
+            print_percent("zram algorithm compression ratio", compr_data_size, orig_data_size)
+            print_percent("zram actual compression ratio", mem_used_total, orig_data_size)
+         }'
 }
 # 尝试设置 /swapfile 文件为虚拟内存，以保证物理内存和虚拟内存的总量在 4GB 以上
 function set_memory_swap_to_4GB(){
