@@ -1276,7 +1276,7 @@ function set_memory_swap_prefer_cache(){
         sed -i '/vm.swappiness/d' "$sysctl_conf_file"
     fi
 
-    echo 'vm.swappiness = 200' >> "$sysctl_conf_file"
+    echo 'vm.swappiness = 180' >> "$sysctl_conf_file"
 
     log_info 'set_memory_swap_prefer_cache changed config, now reload'
     sysctl --system
