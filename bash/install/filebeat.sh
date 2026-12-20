@@ -42,6 +42,7 @@ filebeat.inputs:
           target: ""
           overwrite_keys: true
           add_error_key: true
+          document_id: "id"
     processors:
       - timestamp:
           field: time
@@ -50,6 +51,14 @@ filebeat.inputs:
           test:
             - '1970-01-01T08:00:00+08:00'
           ignore_failure: true
+      - drop_fields:
+          fields:
+            - agent
+            - ecs
+            - host
+            - input
+            - log
+          ignore_missing: true
 
 output.elasticsearch:
   hosts: ["${filebeat_elasticsearch_host}"]

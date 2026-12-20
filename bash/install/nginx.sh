@@ -103,6 +103,7 @@ http {
 
     log_format access_json_log escape=json
         '{'
+            '"id": "\$hostname-\$msec-\$request_id", '
             '"time": "\$time_iso8601", '
             '"timestamp": \$msec, '
             '"request_id": "\$request_id", '
