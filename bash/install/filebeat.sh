@@ -34,6 +34,7 @@ filebeat.inputs:
   - type: filestream
     id: nginx-access-json
     enabled: true
+    prospector.scanner.check_interval: 30s
     paths:
       - ${filebeat_nginx_access_log}
     parsers:

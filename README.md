@@ -117,6 +117,14 @@ wget -O- --timeout=10 --no-cache \
 'https://raw.githubusercontent.com/MoonLord-LM/MyShell/master/bash/install/elk.sh' | bash
 ```
 
+#### 安装 Filebeat（采集 Nginx 的访问日志，并写入到 Elasticsearch 中）
+
+```bash
+# export ELK_PASSWORD='<预设密码>'
+wget -O- --timeout=10 --no-cache \
+'https://raw.githubusercontent.com/MoonLord-LM/MyShell/master/bash/install/filebeat.sh' | bash
+```
+
 #### 安装 Docker
 
 ```bash
@@ -169,6 +177,7 @@ MyShell/
 │   │   ├── cockpit.sh        # Cockpit 安装
 │   │   ├── docker.sh         # Docker 安装
 │   │   ├── elk.sh            # ELK 安装
+│   │   ├── filebeat.sh       # Filebeat 安装
 │   │   ├── mysql.sh          # MySQL 安装
 │   │   ├── nginx.sh          # Nginx 安装
 │   │   ├── php.sh            # PHP 安装
