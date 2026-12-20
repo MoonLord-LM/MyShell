@@ -193,11 +193,11 @@ function nginx_server_config(){
         nginx_not_found_config='location @not_found {
         try_files /404.php @not_found_html;
 
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-        add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Allow-Methods "GET,POST,OPTIONS,HEAD,PUT,DELETE" always;
-        add_header Access-Control-Allow-Headers "Content-Type,X-Requested-With" always;
-        add_header X-Content-Type-Options nosniff always;
+        more_set_headers "Strict-Transport-Security: max-age=31536000; includeSubDomains";
+        more_set_headers "Access-Control-Allow-Origin: *";
+        more_set_headers "Access-Control-Allow-Methods: GET,POST,OPTIONS,HEAD,PUT,DELETE";
+        more_set_headers "Access-Control-Allow-Headers: Content-Type,X-Requested-With";
+        more_set_headers "X-Content-Type-Options: nosniff";
 
         include fastcgi.conf;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
@@ -252,11 +252,11 @@ EOF
         cat <<EOF
 
     location ~ \.php(/|\$) {
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-        add_header Access-Control-Allow-Origin "*" always;
-        add_header Access-Control-Allow-Methods "GET,POST,OPTIONS,HEAD,PUT,DELETE" always;
-        add_header Access-Control-Allow-Headers "Content-Type,X-Requested-With" always;
-        add_header X-Content-Type-Options nosniff always;
+        more_set_headers "Strict-Transport-Security: max-age=31536000; includeSubDomains";
+        more_set_headers "Access-Control-Allow-Origin: *";
+        more_set_headers "Access-Control-Allow-Methods: GET,POST,OPTIONS,HEAD,PUT,DELETE";
+        more_set_headers "Access-Control-Allow-Headers: Content-Type,X-Requested-With";
+        more_set_headers "X-Content-Type-Options: nosniff";
 
         if (\$request_method = OPTIONS) {
             return 204;
@@ -375,6 +375,11 @@ install_software 'libnginx-mod-http-brotli-filter'
 install_software 'libnginx-mod-http-brotli-static'
 {
     if_error_then_exit 'nginx brotli static install failed, quit now'
+}
+
+install_software 'libnginx-mod-http-headers-more-filter'
+{
+    if_error_then_exit 'nginx headers-more filter install failed, quit now'
 }
 
 if [ "$(get_php_fpm_listen)" != '' ]; then
