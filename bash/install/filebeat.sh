@@ -43,16 +43,15 @@ filebeat.inputs:
           overwrite_keys: true
           add_error_key: true
           document_id: "id"
-    processors:
-      - timestamp:
-          field: time
-          layouts:
-            - '2006-01-02T15:04:05-07:00'
-          test:
-            - '1970-01-01T08:00:00+08:00'
-          ignore_failure: true
 
 processors:
+  - timestamp:
+      field: time
+      layouts:
+        - '2006-01-02T15:04:05-07:00'
+      test:
+        - '1970-01-01T08:00:00+08:00'
+      ignore_failure: true
   - drop_fields:
       fields:
         - agent
