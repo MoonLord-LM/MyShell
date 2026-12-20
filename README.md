@@ -37,6 +37,7 @@ source <( wget -O- --timeout=10 --no-cache \
 | 设置 | `set_memory_swap_prefer_cache`   | 设置虚拟内存的使用倾向，优先保留磁盘文件缓存，优先换出进程堆栈内存 |
 | 设置 | `disable_swap_prefetch`          | 关闭虚拟内存的预读，设置 vm.page-cluster 为 0 |
 | 设置 | `set_disk_prefetch_128KB`        | 设置物理磁盘的预读块为 128KB |
+| 设置 | `disable_disk_prefetch`          | 禁用物理磁盘的预读，设置 read_ahead_kb 为 0 |
 | 设置 | `disable_kdump_memory`           | 卸载内核崩溃转储工具，释放预留内存，需重启生效 |
 | 设置 | `update_software`                | 更新软件 |
 | 设置 | `update_software_aggressive`     | 更新软件，更激进 |

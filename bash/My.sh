@@ -1393,6 +1393,71 @@ function set_disk_prefetch_128KB(){
         log_info "disk \"$disk_name\" read_ahead_kb: $(cat "$disk_queue_file")"
     done
 }
+# 禁用物理磁盘的预读，设置 read_ahead_kb 为 0
+function disable_disk_prefetch(){
+    local udev_rule_file='/etc/udev/rules.d/99-MyShell-custom.rules'
+    local disk_queue_file=''
+    local disk_name=''
+
+    log_info 'disable_disk_prefetch begin, show current value'
+    for disk_queue_file in /sys/block/*/queue/read_ahead_kb; do
+        [ -f "$disk_queue_file" ] || continue
+        disk_name=$(basename "$(dirname "$(dirname "$disk_queue_file")")")
+        log_info "disk \"$disk_name\" read_ahead_kb: $(cat "$disk_queue_file")"
+    done
+
+    mkdir -p "$(dirname "$udev_rule_file")"
+    if [ $? -ne 0 ]; then
+        log_error "disable_disk_prefetch failed, mkdir \"$(dirname "$udev_rule_file")\" error"
+        return 1
+    fi
+    backup_file "$udev_rule_file"
+    if [ $? -ne 0 ]; then
+        log_error "disable_disk_prefetch failed, backup_file \"$udev_rule_file\" error"
+        return 1
+    fi
+
+    if [ -f "$udev_rule_file" ]; then
+        sed -i '/read_ahead_kb/d' "$udev_rule_file"
+    fi
+    echo 'ACTION=="add|change", SUBSYSTEM=="block", KERNEL!="loop*|zram*|dm-*|md*|sr*", ATTR{queue/read_ahead_kb}="0"' >> "$udev_rule_file"
+    if [ $? -ne 0 ]; then
+        log_error "disable_disk_prefetch failed, write \"$udev_rule_file\" error"
+        return 1
+    fi
+
+    log_info 'disable_disk_prefetch config changed, apply to current disks now'
+    for disk_queue_file in /sys/block/*/queue/read_ahead_kb; do
+        [ -f "$disk_queue_file" ] || continue
+        disk_name=$(basename "$(dirname "$(dirname "$disk_queue_file")")")
+        case "$disk_name" in
+            loop*|zram*|dm-*|md*|sr*) continue ;;
+        esac
+        echo '0' > "$disk_queue_file"
+        if [ $? -ne 0 ]; then
+            log_error "disable_disk_prefetch failed, write \"$disk_queue_file\" error"
+            return 1
+        fi
+    done
+
+    udevadm control --reload-rules
+    if [ $? -ne 0 ]; then
+        log_error 'disable_disk_prefetch failed, udevadm control --reload-rules error'
+        return 1
+    fi
+    udevadm trigger --subsystem-match=block
+    if [ $? -ne 0 ]; then
+        log_error 'disable_disk_prefetch failed, udevadm trigger error'
+        return 1
+    fi
+
+    log_info 'disable_disk_prefetch ok, show current value'
+    for disk_queue_file in /sys/block/*/queue/read_ahead_kb; do
+        [ -f "$disk_queue_file" ] || continue
+        disk_name=$(basename "$(dirname "$(dirname "$disk_queue_file")")")
+        log_info "disk \"$disk_name\" read_ahead_kb: $(cat "$disk_queue_file")"
+    done
+}
 # 卸载内核崩溃转储工具，释放预留内存，需重启生效
 function disable_kdump_memory(){
     check_system_is_ubuntu || check_system_is_debian
